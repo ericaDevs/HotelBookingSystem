@@ -48,7 +48,7 @@
               <td><strong>#{{ payment.payment_id }}</strong></td>
               <td>{{ payment.payment_date|date:"d M Y, H:i" }}</td>
               <td>{{ payment.guest.full_name }}<br><span class="metric-label">{{ payment.guest.email }}</span></td>
-              <td>{% if payment.guest.room %}#{{ payment.guest.room.room_number }} · {{ payment.guest.room.room_type }}{% else %}<span class="metric-label">Not assigned</span>{% endif %}</td>
+              <td>{% if payment.guest.room %}#{{ payment.guest.room.room_number }} · {{ payment.guest.room.room_category }}{% else %}<span class="metric-label">Not assigned</span>{% endif %}</td>
               <td><span class="status {{ payment.category }}">{{ payment.get_category_display }}</span></td>
               <td>{{ payment.payment_method }}</td>
               <td><strong>KES {{ payment.amount|floatformat:2 }}</strong></td>

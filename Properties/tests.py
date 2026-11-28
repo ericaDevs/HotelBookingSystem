@@ -13,7 +13,7 @@ class RoomDetailsTests(TestCase):
     def setUp(self):
         self.room = Rooms.objects.create(
             room_number=18,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12500.00'),
         )
 
@@ -38,8 +38,8 @@ class RoomDetailsTests(TestCase):
         self.assertEqual(response.context['room'].images.count(), 6)
 
     def test_unavailable_room_does_not_offer_booking(self):
-        self.room.is_available = False
-        self.room.save(update_fields=['is_available'])
+        self.room.status = Rooms.Status.UNAVAILABLE
+        self.room.save(update_fields=['status'])
 
         response = self.client.get(reverse('per_room', args=[self.room.pk]))
 
@@ -63,9 +63,9 @@ class RoomDetailsTests(TestCase):
     def test_public_room_list_shows_current_occupied_and_unavailable_states(self):
         unavailable = Rooms.objects.create(
             room_number=19,
-            room_type='Family room',
+            room_category='Family room',
             price=Decimal('15000.00'),
-            is_available=False,
+            status=Rooms.Status.UNAVAILABLE,
         )
         today = timezone.localdate()
         Guests.objects.create(
@@ -84,10 +84,10 @@ class RoomDetailsTests(TestCase):
 
         self.assertContains(response, 'Occupied')
         self.assertContains(response, 'Unavailable')
-        self.assertContains(response, self.room.room_type)
-        self.assertContains(response, unavailable.room_type)
+        self.assertContains(response, self.room.room_category)
+        self.assertContains(response, unavailable.room_category)
 
-    def test_room_details_uses_room_type_as_name_and_shows_current_status(self):
+    def test_room_details_uses_room_category_as_name_and_shows_current_status(self):
         response = self.client.get(reverse('per_room', args=[self.room.pk]))
 
         self.assertContains(response, '<h1>Garden suite</h1>', html=True)

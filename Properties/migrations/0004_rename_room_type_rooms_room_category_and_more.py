@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='rooms',
             name='adults',
-            field=models.CharField(default=1, max_length=10, unique=True),
+            field=models.CharField(default=1, max_length=10),
         ),
         migrations.AddField(
             model_name='rooms',

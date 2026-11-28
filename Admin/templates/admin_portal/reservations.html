@@ -77,8 +77,8 @@
               {% with reservation=row.reservation %}
                 <tr class="reservation-data-row"
                     data-status="{{ row.filter_status }}"
-                    data-search="{{ reservation.full_name|lower }} {{ reservation.phone_number|lower }} {{ reservation.email|lower }} {{ reservation.Id_no|lower }} {{ reservation.room.room_type|default:''|lower }} {{ reservation.room.room_number|default:'' }}"
-                    data-room-type="{% if reservation.room %}{{ reservation.room.room_type|lower }}{% else %}unassigned{% endif %}"
+                    data-search="{{ reservation.full_name|lower }} {{ reservation.phone_number|lower }} {{ reservation.email|lower }} {{ reservation.Id_no|lower }} {{ reservation.room.room_category|default:''|lower }} {{ reservation.room.room_number|default:'' }}"
+                    data-room-type="{% if reservation.room %}{{ reservation.room.room_category|lower }}{% else %}unassigned{% endif %}"
                     data-check-in="{{ reservation.check_in_date|date:'Y-m-d' }}"
                     data-check-out="{{ reservation.check_out_date|date:'Y-m-d' }}"
                     data-id="{{ reservation.pk }}"
@@ -86,7 +86,7 @@
                     data-phone="{{ reservation.phone_number }}"
                     data-email="{{ reservation.email }}"
                     data-identity="{{ reservation.Id_no }}"
-                    data-room="{% if reservation.room %}{{ reservation.room.room_number }} · {{ reservation.room.room_type }}{% else %}Unassigned{% endif %}"
+                    data-room="{% if reservation.room %}{{ reservation.room.room_number }} · {{ reservation.room.room_category }}{% else %}Unassigned{% endif %}"
                     data-status-label="{{ row.status }}">
                   <td>
                     <span class="reservation-guest">
@@ -97,7 +97,7 @@
                   <td><strong>{{ reservation.phone_number }}</strong><small>{{ reservation.email }}</small></td>
                   <td><span class="identity-chip">ID: {{ reservation.Id_no }}</span></td>
                   <td><strong>{{ reservation.check_in_date|date:"M d" }} – {{ reservation.check_out_date|date:"M d" }}</strong><small><i data-lucide="moon"></i> {{ reservation.check_out_date|timeuntil:reservation.check_in_date }}</small></td>
-                  <td>{% if reservation.room %}<strong>Room {{ reservation.room.room_number }}</strong><small>{{ reservation.room.room_type }}</small>{% else %}<span class="unassigned-chip"><i data-lucide="triangle-alert"></i> Not assigned</span>{% endif %}</td>
+                  <td>{% if reservation.room %}<strong>Room {{ reservation.room.room_number }}</strong><small>{{ reservation.room.room_category }}</small>{% else %}<span class="unassigned-chip"><i data-lucide="triangle-alert"></i> Not assigned</span>{% endif %}</td>
                   <td><span class="reservation-status {{ row.filter_status }}"><i></i>{{ row.status }}</span></td>
                   <td>
                     <div class="reservation-row-actions">
@@ -159,7 +159,7 @@
           <label class="modal-field full">Room
             <select name="room">
               <option value="">Select a room (optional)</option>
-              {% for room in rooms %}<option value="{{ room.pk }}">Room {{ room.room_number }} · {{ room.room_type }} · KES {{ room.price|floatformat:2 }}</option>{% endfor %}
+              {% for room in rooms %}<option value="{{ room.pk }}" data-status="{{ room.status|lower }}"{% if room.status != 'Available' %} disabled{% endif %}>Room {{ room.room_number }} · {{ room.room_category }} · {{ room.status }} · KES {{ room.price|floatformat:2 }}</option>{% endfor %}
             </select>
           </label>
         </div>
@@ -200,6 +200,14 @@
     const reservationSubmit = reservationForm.querySelector('button[type="submit"]');
     const checkInInput = reservationForm.elements.check_in_date;
     const checkOutInput = reservationForm.elements.check_out_date;
+    const roomOptions = Array.from(reservationForm.elements.room.options)
+      .filter((option) => option.dataset.status);
+    const updateRoomOptions = (selectedRoom = '') => {
+      roomOptions.forEach((option) => {
+        option.disabled = option.dataset.status !== 'available'
+          && option.value !== selectedRoom;
+      });
+    };
     checkInInput.addEventListener('change', () => {
       checkOutInput.min = checkInInput.value || '{{ today|date:"Y-m-d" }}';
     });
@@ -217,6 +225,7 @@
         reservationForm.elements.country.value = button.dataset.country || '';
         reservationForm.elements.check_in_date.value = data.checkIn;
         reservationForm.elements.check_out_date.value = data.checkOut;
+        updateRoomOptions(data.room);
         reservationForm.elements.room.value = data.room;
         reservationTitle.textContent = 'Update reservation';
         reservationSubmit.textContent = 'Save changes';
@@ -226,6 +235,7 @@
 
     document.querySelector('[data-modal-open="reservation-modal"]').addEventListener('click', () => {
       reservationForm.reset();
+      updateRoomOptions();
       reservationForm.elements.action.value = 'create_reservation';
       reservationForm.elements.reservation_id.value = '';
       reservationTitle.textContent = 'Add reservation';

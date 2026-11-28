@@ -58,7 +58,7 @@
                     <td class="record-id">#RES-{{ reservation.pk }}</td>
                     <td><strong>{{ reservation.full_name }}</strong><small>{{ reservation.phone_number }}</small></td>
                     <td>{{ reservation.check_in_date|date:"M d, Y" }}<small>{{ reservation.check_out_date|date:"M d, Y" }}</small></td>
-                    <td>{% if reservation.room %}Room {{ reservation.room.room_number }}<small>{{ reservation.room.room_type }}</small>{% else %}Unassigned{% endif %}</td>
+                    <td>{% if reservation.room %}Room {{ reservation.room.room_number }}<small>{{ reservation.room.room_category }}</small>{% else %}Unassigned{% endif %}</td>
                     <td>
                       {% if reservation.check_out_date <= today %}
                         <span class="overview-status checked-out">Checked out</span>
@@ -100,7 +100,7 @@
           <div class="inventory-categories">
             {% for category in room_categories %}
               <div class="inventory-category">
-                <div><strong>{{ category.room_type }}</strong><span>{{ category.occupied }} / {{ category.total }} occupied</span></div>
+                <div><strong>{{ category.room_category }}</strong><span>{{ category.occupied }} / {{ category.total }} occupied</span></div>
                 <div class="inventory-track"><span style="width: {{ category.occupancy_percent }}%"></span></div>
               </div>
             {% empty %}

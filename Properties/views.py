@@ -15,8 +15,8 @@ def rooms(request):
         timezone.localdate(),
     )
     room_types = Rooms.objects.order_by().values_list(
-        'room_type', flat=True
-    ).distinct().order_by('room_type')
+        'room_category', flat=True
+    ).distinct().order_by('room_category')
     return render(request, 'rooms.html', {
         'rooms': room_list,
         'room_types': room_types,

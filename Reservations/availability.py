@@ -1,3 +1,4 @@
+from Properties.models import Rooms
 from .models import Guests
 
 
@@ -23,10 +24,13 @@ def add_current_availability(rooms, today):
     )
 
     for room in rooms:
-        if not room.is_available:
+        if room.status == Rooms.Status.UNAVAILABLE:
             room.current_status = "Unavailable"
             room.current_status_key = "unavailable"
-        elif room.pk in occupied_room_ids:
+        elif (
+            room.status == Rooms.Status.OCCUPIED
+            or room.pk in occupied_room_ids
+        ):
             room.current_status = "Occupied"
             room.current_status_key = "occupied"
         else:

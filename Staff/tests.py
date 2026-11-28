@@ -36,18 +36,18 @@ class StaffPortalPageTests(TestCase):
         today = timezone.localdate()
         self.room = Rooms.objects.create(
             room_number=123,
-            room_type="Kings",
+            room_category="Kings",
             price=Decimal("2000.00"),
         )
         self.unavailable_room = Rooms.objects.create(
             room_number=124,
-            room_type="Garden",
+            room_category="Garden",
             price=Decimal("3000.00"),
-            is_available=False,
+            status=Rooms.Status.UNAVAILABLE,
         )
         Rooms.objects.create(
             room_number=125,
-            room_type="Suite",
+            room_category="Suite",
             price=Decimal("5000.00"),
         )
         self.arrival = self.create_guest(

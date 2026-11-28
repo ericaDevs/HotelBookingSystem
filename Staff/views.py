@@ -72,9 +72,9 @@ def _room_rows(today):
     rows = []
     for room in Rooms.objects.order_by("room_number"):
         guest = occupied_by_room.get(room.pk)
-        if not room.is_available:
+        if room.status == Rooms.Status.UNAVAILABLE:
             status, status_key = "Unavailable", "unavailable"
-        elif guest:
+        elif room.status == Rooms.Status.OCCUPIED or guest:
             status, status_key = "Occupied", "occupied"
         else:
             status, status_key = "Available", "available"
@@ -120,7 +120,7 @@ def staff_dashboard(request):
     unavailable_rooms = sum(row["status_key"] == "unavailable" for row in room_rows)
     category_counts = {}
     for row in room_rows:
-        category = row["room"].room_type
+        category = row["room"].room_category
         category_counts[category] = category_counts.get(category, 0) + 1
 
     context = _dashboard_context(request, "dashboard")
@@ -170,7 +170,7 @@ def staff_rooms(request):
     room_rows = _room_rows(today)
     category_counts = {}
     for row in room_rows:
-        category = row["room"].room_type
+        category = row["room"].room_category
         category_counts[category] = category_counts.get(category, 0) + 1
     context = _dashboard_context(request, "rooms")
     context.update({

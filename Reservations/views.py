@@ -3,6 +3,7 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponseNotAllowed, JsonResponse
+from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -85,7 +86,10 @@ def bookings(request):
             errors["room"] = ["Select an available room."]
             room = None
         else:
-            room = Rooms.objects.filter(pk=int(room_id), is_available=True).first()
+            room = Rooms.objects.filter(
+                pk=int(room_id),
+                status=Rooms.Status.AVAILABLE,
+            ).first()
             if room is None:
                 errors["room"] = ["The selected room is not available."]
             elif check_in and check_out and check_out > check_in and has_room_conflict(
@@ -126,7 +130,10 @@ def bookings(request):
                 errors = {"form": [str(message) for message in exc.messages]}
             return JsonResponse({"ok": False, "errors": errors}, status=400)
 
-        guest.save()
+        with transaction.atomic():
+            guest.save()
+            room.status = Rooms.Status.OCCUPIED
+            room.save(update_fields=["status"])
         return JsonResponse(
             {
                 "ok": True,
@@ -140,7 +147,9 @@ def bookings(request):
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET", "POST"])
 
-    rooms = Rooms.objects.filter(is_available=True).order_by("room_number")
+    rooms = Rooms.objects.filter(
+        status=Rooms.Status.AVAILABLE,
+    ).order_by("room_number")
     selected_room = None
     room_id = request.GET.get("room")
     if room_id:

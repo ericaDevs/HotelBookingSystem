@@ -159,7 +159,7 @@ def overview(request):
     room_count = len(room_rows)
     occupied_rooms = sum(room.current_status_key == 'occupied' for room in room_rows)
     available_rooms = sum(room.current_status_key == 'available' for room in room_rows)
-    room_categories = Rooms.objects.values('room_type').annotate(
+    room_categories = Rooms.objects.values('room_category').annotate(
         total=Count('pk'),
         occupied=Count(
             'reservations',
@@ -169,7 +169,7 @@ def overview(request):
             ),
             distinct=True,
         ),
-    ).order_by('room_type')
+    ).order_by('room_category')
     room_categories = [
         {
             **category,
@@ -267,7 +267,11 @@ def reservation_management(request):
                     room = Rooms.objects.filter(pk=room_id).first() if room_id else None
                     if room_id and room is None:
                         messages.error(request, 'Select a valid room.')
-                    elif room and not room.is_available:
+                    elif (
+                        room
+                        and room.status != Rooms.Status.AVAILABLE
+                        and room.pk != reservation.room_id
+                    ):
                         messages.error(request, 'That room is currently unavailable for booking.')
                     elif room and has_room_conflict(
                         room,
@@ -287,6 +291,9 @@ def reservation_management(request):
                         reservation.check_out_date = check_out_date
                         reservation.room = room
                         reservation.save()
+                        if room and room.status == Rooms.Status.AVAILABLE:
+                            room.status = Rooms.Status.OCCUPIED
+                            room.save(update_fields=['status'])
                         messages.success(request, 'Reservation saved.')
                         return redirect('admin_portal:reservations')
 
@@ -316,7 +323,7 @@ def reservation_management(request):
         'reservations': reservation_rows,
         'rooms': Rooms.objects.order_by('room_number'),
         'room_types': Rooms.objects.order_by().values_list(
-            'room_type', flat=True
+            'room_category', flat=True
         ).distinct(),
         'today': today,
         'total_reservations': Guests.objects.count(),
@@ -333,17 +340,17 @@ def reservation_management(request):
 def room_management(request):
     if request.method == 'POST':
         action = request.POST.get('action')
-        if action == 'bulk_availability':
+        if action == 'bulk_status':
             raw_room_ids = request.POST.getlist('room_ids')
-            availability = request.POST.get('bulk_availability')
+            room_status = request.POST.get('bulk_status')
             try:
                 room_ids = {int(room_id) for room_id in raw_room_ids}
             except ValueError:
                 messages.error(request, 'Choose valid rooms for the bulk update.')
                 return redirect('admin_portal:rooms')
 
-            if not room_ids or availability not in {'available', 'unavailable'}:
-                messages.error(request, 'Select rooms and choose an availability status.')
+            if not room_ids or room_status not in Rooms.Status.values:
+                messages.error(request, 'Select rooms and choose a valid room status.')
                 return redirect('admin_portal:rooms')
 
             existing_room_ids = set(
@@ -354,11 +361,11 @@ def room_management(request):
                 return redirect('admin_portal:rooms')
 
             updated_count = Rooms.objects.filter(pk__in=room_ids).update(
-                is_available=availability == 'available'
+                status=room_status,
             )
             messages.success(
                 request,
-                f'{updated_count} room{"s" if updated_count != 1 else ""} marked {availability}.',
+                f'{updated_count} room{"s" if updated_count != 1 else ""} marked {room_status}.',
             )
             return redirect('admin_portal:rooms')
 
@@ -376,7 +383,8 @@ def room_management(request):
                 else Rooms()
             )
             room_number = request.POST.get('room_number', '').strip()
-            room_type = request.POST.get('room_type', '').strip()
+            room_category = request.POST.get('room_category', '').strip()
+            room_status = request.POST.get('status', '')
             price_text = request.POST.get('price', '').strip()
 
             try:
@@ -392,10 +400,12 @@ def room_management(request):
                         request,
                         'Room numbers must be 1 to 12 characters and unique.',
                     )
-                elif not room_type or len(room_type) > 50:
+                elif not room_category or len(room_category) > 50:
                     messages.error(request, 'Enter a room type of 1–50 characters.')
                 elif price <= 0:
                     messages.error(request, 'The nightly rate must be greater than zero.')
+                elif room_status not in Rooms.Status.values:
+                    messages.error(request, 'Select a valid room status.')
                 else:
                     uploaded_images = request.FILES.getlist('room_images')
                     try:
@@ -407,9 +417,9 @@ def room_management(request):
                         messages.error(request, 'Upload valid image files only.')
                     else:
                         room.room_number = room_number
-                        room.room_type = room_type
+                        room.room_category = room_category
                         room.price = price
-                        room.is_available = request.POST.get('is_available') == 'on'
+                        room.status = room_status
                         room.save()
                         for position, uploaded_image in enumerate(
                             uploaded_images,
@@ -439,9 +449,9 @@ def room_management(request):
         category='room',
         guest__room__isnull=True,
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    room_categories = list(Rooms.objects.values('room_type').annotate(
+    room_categories = list(Rooms.objects.values('room_category').annotate(
         room_count=Count('pk')
-    ).order_by('-room_count', 'room_type'))
+    ).order_by('-room_count', 'room_category'))
     category_colors = ['#b9344a', '#8c519a', '#246b4a', '#d781dc', '#d69a36']
     category_total = sum(category['room_count'] for category in room_categories)
     gradient_segments = []
@@ -468,8 +478,15 @@ def room_management(request):
     return render(request, 'admin_portal/rooms.html', {
         'rooms': rooms,
         'total_rooms': Rooms.objects.count(),
-        'available_rooms': Rooms.objects.filter(is_available=True).count(),
-        'unavailable_rooms': Rooms.objects.filter(is_available=False).count(),
+        'available_rooms': Rooms.objects.filter(
+            status=Rooms.Status.AVAILABLE,
+        ).count(),
+        'occupied_rooms': Rooms.objects.filter(
+            status=Rooms.Status.OCCUPIED,
+        ).count(),
+        'unavailable_rooms': Rooms.objects.filter(
+            status=Rooms.Status.UNAVAILABLE,
+        ).count(),
         'total_room_revenue': total_room_revenue,
         'unassigned_room_revenue': unassigned_room_revenue,
         'room_reservation_count': Guests.objects.filter(room__isnull=False).count(),

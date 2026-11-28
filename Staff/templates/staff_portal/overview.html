@@ -52,7 +52,7 @@
                     <td><span class="staff-movement {{ row.movement_key }}"><i></i>{{ row.movement }}</span></td>
                     <td><span class="staff-guest-cell"><span class="staff-avatar">{{ guest.full_name|slice:":1"|upper }}</span><span><strong>{{ guest.full_name }}</strong><small>#RES-{{ guest.pk }}</small></span></span></td>
                     <td><strong>{{ guest.check_in_date|date:"M d" }} – {{ guest.check_out_date|date:"M d" }}</strong></td>
-                    <td>{% if guest.room %}<strong>Room {{ guest.room.room_number }}</strong><small>{{ guest.room.room_type }}</small>{% else %}<span class="staff-unassigned">Not assigned</span>{% endif %}</td>
+                    <td>{% if guest.room %}<strong>Room {{ guest.room.room_number }}</strong><small>{{ guest.room.room_category }}</small>{% else %}<span class="staff-unassigned">Not assigned</span>{% endif %}</td>
                     <td><span class="staff-status {% if guest.check_out_date <= today %}checked-out{% elif guest.check_in_date <= today %}in-house{% else %}upcoming{% endif %}">{% if guest.check_out_date <= today %}Checked out{% elif guest.check_in_date <= today %}In house{% else %}Upcoming{% endif %}</span></td>
                   </tr>
                 {% endwith %}

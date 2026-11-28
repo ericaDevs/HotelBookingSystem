@@ -73,14 +73,14 @@
               {% with guest=row.guest %}
                 <tr class="staff-reservation-row"
                     data-status="{{ row.status_key }}"
-                    data-search="{{ guest.full_name|lower }} {{ guest.phone_number|lower }} {{ guest.email|lower }} {{ guest.Id_no|lower }} {{ guest.room.room_type|default:''|lower }} {{ guest.room.room_number|default:'' }}"
+                    data-search="{{ guest.full_name|lower }} {{ guest.phone_number|lower }} {{ guest.email|lower }} {{ guest.Id_no|lower }} {{ guest.room.room_category|default:''|lower }} {{ guest.room.room_number|default:'' }}"
                     data-check-in="{{ guest.check_in_date|date:'Y-m-d' }}"
                     data-check-out="{{ guest.check_out_date|date:'Y-m-d' }}">
                   <td><span class="staff-guest-cell"><span class="staff-avatar">{{ guest.full_name|slice:":1"|upper }}</span><span><strong>{{ guest.full_name }}</strong><small>#RES-{{ guest.pk }}</small></span></span></td>
                   <td><strong>{{ guest.phone_number }}</strong><small>{{ guest.email }}</small></td>
                   <td><span class="staff-identity-chip">{{ guest.Id_no }}</span></td>
                   <td><strong>{{ guest.check_in_date|date:"M d, Y" }}</strong><small>to {{ guest.check_out_date|date:"M d, Y" }}</small></td>
-                  <td>{% if guest.room %}<strong>Room {{ guest.room.room_number }}</strong><small>{{ guest.room.room_type }}</small>{% else %}<span class="staff-unassigned">Not assigned</span>{% endif %}</td>
+                  <td>{% if guest.room %}<strong>Room {{ guest.room.room_number }}</strong><small>{{ guest.room.room_category }}</small>{% else %}<span class="staff-unassigned">Not assigned</span>{% endif %}</td>
                   <td><span class="staff-status {{ row.status_key }}">{{ row.status }}</span></td>
                 </tr>
               {% endwith %}

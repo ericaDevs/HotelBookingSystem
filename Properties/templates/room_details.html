@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% load static %}
 
-{% block title %}Room {{ room.room_number }} · {{ room.room_type }} | Intercounty Hotels{% endblock %}
+{% block title %}Room {{ room.room_number }} · {{ room.room_category }} | Intercounty Hotels{% endblock %}
 {% block body_class %}bg-surface font-body-md text-on-surface antialiased min-h-screen{% endblock %}
 {% block head %}
   <style>
@@ -59,13 +59,13 @@
     <nav class="room-crumbs" aria-label="Breadcrumb">
       <a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span>
       <a href="{% url 'rooms' %}">Rooms &amp; Suites</a><span aria-hidden="true">/</span>
-      <span>{{ room.room_type }}</span>
+      <span>{{ room.room_category }}</span>
     </nav>
 
     <header class="room-heading">
       <div>
         <span class="room-kicker">Room {{ room.room_number }}</span>
-        <h1>{{ room.room_type }}</h1>
+        <h1>{{ room.room_category }}</h1>
         <p>Discover the details of this Intercounty Gardens room.</p>
       </div>
       <span class="room-availability{% if room.current_status_key != 'available' %} unavailable{% endif %}">
@@ -76,10 +76,10 @@
     <section class="room-gallery" aria-label="Photos of Room {{ room.room_number }}">
       {% for photo in room.images.all %}
         <a href="{{ photo.image.url }}" target="_blank" rel="noopener" aria-label="Open room photo {{ forloop.counter }}">
-          <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:room.room_type }}">
+          <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:room.room_category }}">
         </a>
       {% empty %}
-        <a href="{% static 'images/roomA.jpg' %}" target="_blank" rel="noopener"><img src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_type }} room"></a>
+        <a href="{% static 'images/roomA.jpg' %}" target="_blank" rel="noopener"><img src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room"></a>
         <a href="{% static 'images/roomB.jpeg' %}" target="_blank" rel="noopener"><img src="{% static 'images/roomB.jpeg' %}" alt="Room interior"></a>
         <a href="{% static 'images/roomC.jpg' %}" target="_blank" rel="noopener"><img src="{% static 'images/roomC.jpg' %}" alt="Room details"></a>
       {% endfor %}
@@ -89,11 +89,11 @@
       <div>
         <div class="room-description">
           <h2>About this room</h2>
-          <p>Explore Room {{ room.room_number }}, a {{ room.room_type|lower }} at Intercounty Gardens. Check the current nightly rate and availability, then continue to booking to choose your stay dates.</p>
+          <p>Explore Room {{ room.room_number }}, a {{ room.room_category|lower }} at Intercounty Gardens. Check the current nightly rate and availability, then continue to booking to choose your stay dates.</p>
         </div>
         <div class="room-facts" aria-label="Room information">
           <div class="room-fact"><span>Room number</span><strong>{{ room.room_number }}</strong></div>
-          <div class="room-fact"><span>Room type</span><strong>{{ room.room_type }}</strong></div>
+          <div class="room-fact"><span>Room type</span><strong>{{ room.room_category }}</strong></div>
           <div class="room-fact"><span>Current status</span><strong>{{ room.current_status }}</strong></div>
         </div>
       </div>
@@ -101,7 +101,7 @@
       <aside class="room-booking-card" aria-label="Room booking">
         <span>Nightly rate</span>
         <strong class="room-price">KES {{ room.price|floatformat:2 }} <small>/ night</small></strong>
-        {% if room.is_available %}
+        {% if room.current_status_key == 'available' %}
           <a class="room-book-button" href="{% url 'bookings' %}?room={{ room.pk }}">Book this room <span aria-hidden="true">→</span></a>
           <p class="room-booking-note">Your room selection will be pre-filled on the booking page.</p>
         {% else %}
@@ -118,10 +118,10 @@
           {% for related_room in related_rooms %}
             <a class="room-related-card" href="{% url 'per_room' related_room.pk %}">
               {% with cover=related_room.images.first %}
-                {% if cover %}<img src="{{ cover.image.url }}" alt="{{ cover.caption|default:related_room.room_type }}">
-                {% else %}<img src="{% static 'images/roomA.jpg' %}" alt="{{ related_room.room_type }} room">{% endif %}
+                {% if cover %}<img src="{{ cover.image.url }}" alt="{{ cover.caption|default:related_room.room_category }}">
+                {% else %}<img src="{% static 'images/roomA.jpg' %}" alt="{{ related_room.room_category }} room">{% endif %}
               {% endwith %}
-              <div class="room-related-copy"><small>{{ related_room.room_type }} · Room {{ related_room.room_number }} · {{ related_room.current_status }}</small><strong>{{ related_room.room_type }} · KES {{ related_room.price|floatformat:0 }} / night</strong></div>
+              <div class="room-related-copy"><small>{{ related_room.room_category }} · Room {{ related_room.room_number }} · {{ related_room.current_status }}</small><strong>{{ related_room.room_category }} · KES {{ related_room.price|floatformat:0 }} / night</strong></div>
             </a>
           {% endfor %}
         </div>

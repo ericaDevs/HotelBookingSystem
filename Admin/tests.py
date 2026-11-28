@@ -175,7 +175,7 @@ class AdminPortalPageTests(TestCase):
     def test_admin_overview_uses_live_reservation_and_room_metrics(self):
         room = Rooms.objects.create(
             room_number=41,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12000.00'),
         )
         today = timezone.localdate()
@@ -207,14 +207,22 @@ class AdminPortalPageTests(TestCase):
                 response = self.client.get(reverse(f'admin_portal:{page}'))
                 self.assertEqual(response.status_code, 200)
 
+    def test_room_form_offers_all_statuses(self):
+        response = self.client.get(reverse('admin_portal:rooms'))
+
+        self.assertContains(response, 'name="status"')
+        for room_status in Rooms.Status.values:
+            with self.subTest(status=room_status):
+                self.assertContains(response, f'value="{room_status}"')
+
     def test_room_crud(self):
         url = reverse('admin_portal:rooms')
         response = self.client.post(url, {
             'action': 'create_room',
             'room_number': '12',
-            'room_type': 'Garden suite',
+            'room_category': 'Garden suite',
             'price': '12500.00',
-            'is_available': 'on',
+            'status': Rooms.Status.AVAILABLE,
         })
         self.assertRedirects(response, url)
         room = Rooms.objects.get(room_number=12)
@@ -224,12 +232,13 @@ class AdminPortalPageTests(TestCase):
             'action': 'update_room',
             'room_id': room.pk,
             'room_number': '12',
-            'room_type': 'Deluxe suite',
+            'room_category': 'Deluxe suite',
             'price': '15000.00',
-            'is_available': 'on',
+            'status': Rooms.Status.OCCUPIED,
         })
         room.refresh_from_db()
-        self.assertEqual(room.room_type, 'Deluxe suite')
+        self.assertEqual(room.room_category, 'Deluxe suite')
+        self.assertEqual(room.status, Rooms.Status.OCCUPIED)
 
         self.client.post(url, {'action': 'delete_room', 'room_id': room.pk})
         self.assertFalse(Rooms.objects.filter(pk=room.pk).exists())
@@ -238,9 +247,9 @@ class AdminPortalPageTests(TestCase):
         response = self.client.post(reverse('admin_portal:rooms'), {
             'action': 'create_room',
             'room_number': 'A101',
-            'room_type': 'Garden suite',
+            'room_category': 'Garden suite',
             'price': '2',
-            'is_available': 'on',
+            'status': Rooms.Status.AVAILABLE,
         })
 
         self.assertRedirects(response, reverse('admin_portal:rooms'))
@@ -250,7 +259,7 @@ class AdminPortalPageTests(TestCase):
     def test_room_management_accepts_six_room_images(self):
         room = Rooms.objects.create(
             room_number=14,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12500.00'),
         )
         image_buffer = BytesIO()
@@ -270,9 +279,9 @@ class AdminPortalPageTests(TestCase):
                 'action': 'update_room',
                 'room_id': room.pk,
                 'room_number': room.room_number,
-                'room_type': room.room_type,
+                'room_category': room.room_category,
                 'price': str(room.price),
-                'is_available': 'on',
+                'status': Rooms.Status.AVAILABLE,
                 'room_images': uploads,
             })
 
@@ -282,7 +291,7 @@ class AdminPortalPageTests(TestCase):
     def test_room_management_rejects_non_image_uploads(self):
         room = Rooms.objects.create(
             room_number=15,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12500.00'),
         )
 
@@ -291,9 +300,9 @@ class AdminPortalPageTests(TestCase):
                 'action': 'update_room',
                 'room_id': room.pk,
                 'room_number': room.room_number,
-                'room_type': room.room_type,
+                'room_category': room.room_category,
                 'price': str(room.price),
-                'is_available': 'on',
+                'status': Rooms.Status.AVAILABLE,
                 'room_images': SimpleUploadedFile(
                     'not-an-image.png',
                     b'not an image',
@@ -304,39 +313,39 @@ class AdminPortalPageTests(TestCase):
         self.assertRedirects(response, reverse('admin_portal:rooms'))
         self.assertEqual(room.images.count(), 0)
 
-    def test_room_bulk_availability_updates_only_selected_rooms(self):
+    def test_room_bulk_status_updates_only_selected_rooms(self):
         selected = [
             Rooms.objects.create(
                 room_number=61 + index,
-                room_type='Garden suite',
+                room_category='Garden suite',
                 price=Decimal('12000.00'),
             )
             for index in range(2)
         ]
         other = Rooms.objects.create(
             room_number=63,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12000.00'),
         )
         url = reverse('admin_portal:rooms')
 
         response = self.client.post(url, {
-            'action': 'bulk_availability',
+            'action': 'bulk_status',
             'room_ids': [room.pk for room in selected],
-            'bulk_availability': 'unavailable',
+            'bulk_status': Rooms.Status.UNAVAILABLE,
         })
 
         self.assertRedirects(response, url)
         for room in selected:
             room.refresh_from_db()
-            self.assertFalse(room.is_available)
+            self.assertEqual(room.status, Rooms.Status.UNAVAILABLE)
         other.refresh_from_db()
-        self.assertTrue(other.is_available)
+        self.assertEqual(other.status, Rooms.Status.AVAILABLE)
 
     def test_reservation_create_links_room_and_rejects_overlaps(self):
         room = Rooms.objects.create(
             room_number=3,
-            room_type='Garden room',
+            room_category='Garden room',
             price=Decimal('8000.00'),
         )
         url = reverse('admin_portal:reservations')
@@ -357,6 +366,8 @@ class AdminPortalPageTests(TestCase):
         self.assertRedirects(response, url)
         reservation = Guests.objects.get(email='guest@example.com')
         self.assertEqual(reservation.room, room)
+        room.refresh_from_db()
+        self.assertEqual(room.status, Rooms.Status.OCCUPIED)
 
         payload.update({
             'email': 'other@example.com',
@@ -372,12 +383,16 @@ class AdminPortalPageTests(TestCase):
             'check_out_date': (start + timedelta(days=5)).isoformat(),
         })
         self.client.post(url, payload)
+        self.assertFalse(Guests.objects.filter(email='next.guest@example.com').exists())
+        room.status = Rooms.Status.AVAILABLE
+        room.save(update_fields=['status'])
+        self.client.post(url, payload)
         self.assertTrue(Guests.objects.filter(email='next.guest@example.com').exists())
 
     def test_reservation_update_and_delete(self):
         room = Rooms.objects.create(
             room_number=4,
-            room_type='Garden room',
+            room_category='Garden room',
             price=Decimal('8000.00'),
         )
         start = timezone.localdate() + timedelta(days=5)
@@ -433,7 +448,7 @@ class AdminPortalPageTests(TestCase):
     def test_admin_cannot_create_reservation_with_past_check_in(self):
         room = Rooms.objects.create(
             room_number=5,
-            room_type='Garden room',
+            room_category='Garden room',
             price=Decimal('8000.00'),
         )
         response = self.client.post(reverse('admin_portal:reservations'), {
@@ -455,7 +470,7 @@ class AdminPortalPageTests(TestCase):
     def test_reservations_page_renders_filterable_guest_rows(self):
         room = Rooms.objects.create(
             room_number=55,
-            room_type='Garden suite',
+            room_category='Garden suite',
             price=Decimal('12000.00'),
         )
         today = timezone.localdate()
@@ -506,7 +521,7 @@ class AdminPortalPageTests(TestCase):
     def test_revenue_separates_room_and_food_payments(self):
         room = Rooms.objects.create(
             room_number=22,
-            room_type='Suite',
+            room_category='Suite',
             price=Decimal('10000.00'),
         )
         guest = Guests.objects.create(

@@ -12,9 +12,9 @@ class BookingSubmissionTests(TestCase):
     def setUp(self):
         self.room = Rooms.objects.create(
             room_number=101,
-            room_type="Standard",
+            room_category="Standard",
             price="120.00",
-            is_available=True,
+            status=Rooms.Status.AVAILABLE,
         )
         self.payload = {
             "full_name": "  Ada   Guest ",
@@ -42,6 +42,27 @@ class BookingSubmissionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "js/bookings.js")
 
+    def test_booking_page_lists_only_available_rooms(self):
+        occupied = Rooms.objects.create(
+            room_number=102,
+            room_category="Standard",
+            price="120.00",
+            status=Rooms.Status.OCCUPIED,
+        )
+        unavailable = Rooms.objects.create(
+            room_number=103,
+            room_category="Standard",
+            price="120.00",
+            status=Rooms.Status.UNAVAILABLE,
+        )
+
+        response = self.client.get("/bookings/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["rooms"]), [self.room])
+        self.assertNotContains(response, f'value="{occupied.pk}"')
+        self.assertNotContains(response, f'value="{unavailable.pk}"')
+
     def test_valid_json_saves_clean_guest_record(self):
         response = self.post_booking(self.payload)
 
@@ -51,6 +72,8 @@ class BookingSubmissionTests(TestCase):
         self.assertEqual(guest.email, "ada@example.com")
         self.assertEqual(guest.phone_number, "+254712345678")
         self.assertEqual(guest.room, self.room)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.status, Rooms.Status.OCCUPIED)
 
     def test_invalid_stay_dates_are_rejected(self):
         self.payload["check_out_date"] = self.payload["check_in_date"]
@@ -81,8 +104,18 @@ class BookingSubmissionTests(TestCase):
         self.assertEqual(Guests.objects.count(), 1)
 
     def test_unavailable_room_is_rejected(self):
-        self.room.is_available = False
-        self.room.save(update_fields=["is_available"])
+        self.room.status = Rooms.Status.UNAVAILABLE
+        self.room.save(update_fields=["status"])
+
+        response = self.post_booking(self.payload)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("room", response.json()["errors"])
+        self.assertEqual(Guests.objects.count(), 0)
+
+    def test_occupied_room_is_rejected(self):
+        self.room.status = Rooms.Status.OCCUPIED
+        self.room.save(update_fields=["status"])
 
         response = self.post_booking(self.payload)
 
