@@ -324,36 +324,76 @@
           <div class="max-w-[1280px] mx-auto">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter" id="rooms-grid">
               {% for room in rooms %}
-              <article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col" data-category="{{ room.room_category|slugify }}" data-price="{{ room.price }}" data-room="{{ room.room_number }}">
+              <article class="group bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/20 shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col" data-category="{{ room.room_category|slugify }}" data-price="{{ room.price }}" data-room="{{ room.room_number }}">
                 <a class="block w-full aspect-[16/10] bg-surface-container overflow-hidden" href="{% url 'per_room' room.pk %}" aria-label="View Room {{ room.room_number }} details">
                   {% with cover=room.images.first %}
-                    {% if cover %}<img class="w-full h-full object-cover" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}">
-                    {% else %}<img class="w-full h-full object-cover" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room">{% endif %}
+                    {% if cover %}<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}">
+                    {% else %}<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room">{% endif %}
                   {% endwith %}
                 </a>
-                <div class="p-space-lg flex flex-col flex-1 justify-between gap-space-md">
-                  <div class="flex flex-col gap-space-xs">
-                    <span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-bold">{{ room.room_category }} · Room {{ room.room_number }}</span>
-                    <h2 class="font-headline-md text-headline-md text-on-surface font-bold group-hover:text-primary transition-colors"><a href="{% url 'per_room' room.pk %}">{{ room.room_category }}</a></h2>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ room.current_status }}</p>
-                  </div>
-                  <div class="pt-space-md border-t border-surface-container-high/60 flex items-end justify-between gap-space-sm">
-                    <div class="flex flex-col">
-                      <span class="font-label-sm text-label-sm text-on-surface-variant">Nightly Rate</span>
-                      <span class="font-headline-lg text-headline-lg font-bold text-on-surface">KES {{ room.price|floatformat:2 }}</span>
+                <div class="p-space-lg flex flex-col flex-1">
+                  <div class="grid grid-cols-3 gap-2 pb-space-md border-b border-outline-variant/60">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary-fixed text-primary">
+                        <i data-lucide="bed-double" class="text-base"></i>
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block font-label-sm text-[11px] text-on-surface-variant">Beds</span>
+                        <strong class="block truncate font-label-md text-label-md text-on-surface">{{ room.beds }}</strong>
+                      </span>
                     </div>
-                    <a class="px-space-lg py-space-sm rounded-full bg-surface-container text-primary font-label-md text-label-md font-semibold hover:bg-surface-dim transition-all shadow-md shrink-0 flex items-center gap-1" href="{% url 'per_room' room.pk %}">
-                      <span>View Details</span>
-                      <i data-lucide="arrow-up-right" class="text-sm"></i>
-                    </a>
+                    <div class="flex items-center gap-2 min-w-0 border-x border-outline-variant/60 px-2">
+                      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary-fixed text-primary">
+                        <i data-lucide="users" class="text-base"></i>
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block font-label-sm text-[11px] text-on-surface-variant">Guests</span>
+                        <strong class="block truncate font-label-md text-label-md text-on-surface">{{ room.adults }}</strong>
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-end min-w-0">
+                      {% if room.current_status_key == 'available' %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#dff4e7] px-3 py-2 text-[#24734a] shadow-sm font-label-sm text-label-sm font-bold whitespace-nowrap">
+                          <i data-lucide="circle-check" class="text-sm"></i>{{ room.current_status }}
+                        </span>
+                      {% elif room.current_status_key == 'occupied' %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#ffe1e5] px-3 py-2 text-[#b52e46] shadow-sm font-label-sm text-label-sm font-bold whitespace-nowrap">
+                          <i data-lucide="circle-x" class="text-sm"></i>{{ room.current_status }}
+                        </span>
+                      {% else %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#fff0c7] px-3 py-2 text-[#916500] shadow-sm font-label-sm text-label-sm font-bold whitespace-nowrap">
+                          <i data-lucide="circle-alert" class="text-sm"></i>{{ room.current_status }}
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="flex items-start justify-between gap-space-md pt-space-md">
+                    <div class="min-w-0">
+                      <h2 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                        <a class="hover:text-primary transition-colors" href="{% url 'per_room' room.pk %}">{{ room.room_category }}</a>
+                      </h2>
+                      <p class="mt-1 flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant">
+                        <i data-lucide="door-open" class="text-base text-primary"></i>Room {{ room.room_number }}
+                      </p>
+                    </div>
+                    <p class="shrink-0 text-right">
+                      <strong class="block font-headline-md text-headline-md text-on-surface font-bold">KES {{ room.price|floatformat:0 }}</strong>
+                      <span class="block font-body-sm text-body-sm text-on-surface-variant">per night</span>
+                    </p>
+                  </div>
+
+                  <div class="mt-auto pt-space-lg flex items-center gap-space-sm">
                     {% if room.current_status_key == 'available' %}
-                      <a class="px-space-lg py-space-sm rounded-full bg-secondary text-on-secondary font-label-md text-label-md font-semibold hover:bg-secondary-container transition-all shadow-md shrink-0 flex items-center gap-1" href="{% url 'bookings' %}?room={{ room.pk }}">
-                        <span>Book Room</span>
-                        <i data-lucide="arrow-right" class="text-sm"></i>
+                      <a class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-secondary px-space-md text-on-secondary font-label-md text-label-md shadow-sm hover:bg-secondary-container transition-colors" href="{% url 'bookings' %}?room={{ room.pk }}">
+                        <i data-lucide="calendar-check" class="text-base"></i><span>Book Room</span>
                       </a>
                     {% else %}
-                      <span class="px-space-lg py-space-sm rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md font-semibold shrink-0">Unavailable</span>
+                      <span class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-surface-container-high px-space-md text-on-surface-variant font-label-md text-label-md cursor-not-allowed">
+                        <i data-lucide="calendar-x" class="text-base"></i><span>Unavailable</span>
+                      </span>
                     {% endif %}
+                    <a class="inline-flex h-11 items-center justify-center rounded-full border border-primary/25 px-space-md text-primary font-label-md text-label-md hover:bg-primary-fixed transition-colors shrink-0" href="{% url 'per_room' room.pk %}">View details</a>
                   </div>
                 </div>
               </article>

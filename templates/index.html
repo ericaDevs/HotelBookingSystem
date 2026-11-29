@@ -204,7 +204,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
   {% for room in rooms|slice:":3" %}
     <article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 flex flex-col">
-      <a class="block h-52 bg-surface-container overflow-hidden" href="{% url 'per_room' room.pk %}" aria-label="View {{ room.room_category }} details">
+      <div class="block h-52 bg-surface-container overflow-hidden" aria-label="View {{ room.room_category }} details">
         {% with cover=room.images.first %}
           {% if cover %}
             <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}">
@@ -212,7 +212,7 @@
             <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room">
           {% endif %}
         {% endwith %}
-      </a>
+      </div>
       
       <div class="p-space-lg flex flex-col flex-1">
         <div class="grid grid-cols-3 gap-2 pb-space-md border-b border-outline-variant/60">
@@ -282,7 +282,7 @@
               <span>Unavailable</span>
             </span>
           {% endif %}
-          <a class="inline-flex h-11 items-center justify-center rounded-full border border-primary/25 px-space-md text-primary font-label-md text-label-md hover:bg-primary-fixed transition-colors shrink-0" href="{% url 'per_room' room.pk %}">
+          <a class="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-primary/25 px-space-md text-primary font-label-md text-label-md hover:bg-primary-fixed transition-colors" href="{% url 'per_room' room.pk %}">
             View details
           </a>
         </div>
