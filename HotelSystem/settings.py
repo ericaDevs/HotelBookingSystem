@@ -11,35 +11,26 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
-import environ
 import os
-import dj_database_url
-import psycopg2
-from dotenv import load_dotenv
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-
-# SECURITY WARNING: don't run with debug turned on in production!
-env = environ.Env(DEBUG = (bool, False))
-environ.Env.read_env(BASE_DIR / '.env')
-
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-DEBUG = env('DEBUG')
-ALLOWED_HOSTS = [host.strip() for host in env.list('ALLOWED_HOSTS', default = [])]
+# Local development settings
+DEBUG = True
+ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 
 # Hidden prefixes for admin and staff URLs
-LOGIN_URL = env('LOGIN_URL', default = 'login/')
+LOGIN_URL = 'login/'
 
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = env('SECRET_KEY')
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-local-development-only-key',
+)
 
 
 # Application definition
@@ -51,8 +42,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'Staff.apps.StaffConfig',
-    'dj_database_url',
-    'django_supabase_storage',
     'Billing',
     'Properties',
     'Reservations',
@@ -89,26 +78,13 @@ TEMPLATES = [
 WSGI_APPLICATION = 'HotelSystem.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
-
-if DATABASE_URL:
-    DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
-        )
+# Local development database
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -166,29 +142,12 @@ MAILERS = {
 
 
 
-# Supabase configuration
-# Supabase Storage Configuration
-SUPABASE_URL = os.environ.get('SUPABASE_URL')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY')
-SUPABASE_BUCKET = os.environ.get('SUPABASE_BUCKET', 'portfolio-media')
-
-# Combined Storage Handlers (Supabase for uploaded media, WhiteNoise for CSS/JS)
+# Use local filesystem storage during development.
 STORAGES = {
     "default": {
-        "BACKEND": "django_supabase_storage.SupabaseMediaStorage",
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
-
-
-# DATABSE CONNECTION
-# Load environment variables from .env
-load_dotenv()
-
-# Fetch variables
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-# Connect to the database
-connection = psycopg2.connect(DATABASE_URL)

@@ -1,0 +1,94 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4c1d5b">
+  <title>{% block title %}Staff overview{% endblock %} | Intercounty Gardens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'style/output.css' %}">
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+  <div class="min-h-screen" id="dashboard-shell">
+    <div class="fixed inset-0 z-30 hidden bg-slate-950/50 md:hidden" data-sidebar-backdrop></div>
+    <aside id="dashboard-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-[#4c1d5b] px-5 py-6 text-white shadow-2xl transition-transform duration-200 md:translate-x-0" aria-label="Staff navigation">
+      <a class="flex items-center gap-3 rounded-xl px-2 py-2" href="{% url 'home' %}">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white"><i data-lucide="hotel" class="h-5 w-5"></i></span>
+        <span>
+          <span class="block text-xs font-extrabold tracking-[0.12em]">INTERCOUNTY</span>
+          <span class="mt-1 block text-[10px] font-semibold tracking-[0.22em] text-violet-200">STAFF WORKSPACE</span>
+        </span>
+      </a>
+      <p class="mb-3 mt-10 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">Guest services</p>
+      <nav class="space-y-1">
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if active_nav == 'dashboard' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'staff:dashboard' %}"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="h-4 w-4"></i> Overview</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'staff:reservations' %}"><i data-lucide="calendar-check" class="h-4 w-4"></i> Reservations</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'staff:rooms' %}"><i data-lucide="bed-double" class="h-4 w-4"></i> Room availability</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'staff:contacts' %}"><i data-lucide="contact-round" class="h-4 w-4"></i> Contacts</a>
+      </nav>
+      <div class="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div class="flex items-center gap-2 text-sm font-semibold"><i data-lucide="heart-handshake" class="h-4 w-4 text-violet-200"></i> Front desk at a glance</div>
+        <p class="mt-2 text-xs leading-5 text-violet-100/70">Review reservations, customer inquiries, and current room status.</p>
+      </div>
+      <a class="mt-4 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'staff:login' %}"><i data-lucide="log-out" class="h-4 w-4"></i> Sign out</a>
+      <div class="mt-2 flex items-center gap-3 border-t border-white/10 px-2 pt-5">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-200 font-bold text-violet-950">{{ staff_initials }}</span>
+        <span class="min-w-0"><strong class="block truncate text-sm">{{ staff_name }}</strong><span class="block truncate text-xs text-violet-200">{{ staff_role }}</span></span>
+      </div>
+    </aside>
+    <main class="min-h-screen md:pl-72">
+      <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
+          <div class="flex items-center gap-3">
+            <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 md:hidden" type="button" aria-label="Open navigation menu" aria-controls="dashboard-sidebar" aria-expanded="false" data-menu-toggle><i data-lucide="menu" class="h-5 w-5"></i></button>
+            <div class="hidden sm:block"><p class="text-sm font-bold text-slate-900">Staff workspace</p><p class="text-xs text-slate-500">Intercounty Gardens Hotel &amp; Kitui</p></div>
+          </div>
+          <div class="flex min-w-0 items-center justify-end gap-2 sm:gap-4">
+            <form class="hidden min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 md:flex" method="get" action="{% url 'staff:reservations' %}">
+              <i data-lucide="search" class="h-4 w-4 shrink-0 text-slate-400"></i>
+              <input class="w-48 bg-transparent text-sm outline-none placeholder:text-slate-400 lg:w-64" aria-label="Search reservations" name="q" value="{{ search_query|default:'' }}" placeholder="Find a reservation...">
+            </form>
+            <span class="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600"><i data-lucide="calendar-days" class="h-4 w-4 text-violet-700"></i><span>{{ today|date:"D, d M Y" }}</span></span>
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-900 md:hidden">{{ staff_initials }}</span>
+          </div>
+        </div>
+      </header>
+      <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10">
+        {% block dashboard_content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  <script src="{% static 'js/lucide.min.js' %}"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+    const sidebar = document.getElementById('dashboard-sidebar');
+    const menuToggle = document.querySelector('[data-menu-toggle]');
+    const backdrop = document.querySelector('[data-sidebar-backdrop]');
+    const closeSidebar = () => {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Open navigation menu');
+    };
+    menuToggle.addEventListener('click', () => {
+      const isOpen = sidebar.classList.contains('-translate-x-full');
+      sidebar.classList.toggle('-translate-x-full', !isOpen);
+      backdrop.classList.toggle('hidden', !isOpen);
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    });
+    backdrop.addEventListener('click', closeSidebar);
+    sidebar.querySelectorAll('a').forEach((item) => item.addEventListener('click', closeSidebar));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        closeSidebar();
+        menuToggle.focus();
+      }
+    });
+  </script>
+  {% block page_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @source "../../templates";
+@source "../../Admin/templates";
+@source "../../Staff/templates";
 @source "../../Properties/templates";
 @source "../../Reservations/templates";
 

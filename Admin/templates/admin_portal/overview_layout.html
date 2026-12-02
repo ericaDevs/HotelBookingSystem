@@ -1,0 +1,93 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4c1d5b">
+  <title>{% block title %}Admin overview{% endblock %} | Intercounty Gardens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'style/output.css' %}">
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+  <div class="min-h-screen" id="dashboard-shell">
+    <div class="fixed inset-0 z-30 hidden bg-slate-950/50 md:hidden" data-sidebar-backdrop></div>
+    <aside id="dashboard-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-[#4c1d5b] px-5 py-6 text-white shadow-2xl transition-transform duration-200 md:translate-x-0" aria-label="Admin navigation">
+      <a class="flex items-center gap-3 rounded-xl px-2 py-2" href="{% url 'home' %}">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white"><i data-lucide="hotel" class="h-5 w-5"></i></span>
+        <span>
+          <span class="block text-xs font-extrabold tracking-[0.12em]">INTERCOUNTY</span>
+          <span class="mt-1 block text-[10px] font-semibold tracking-[0.22em] text-violet-200">ADMIN CONSOLE</span>
+        </span>
+      </a>
+      <p class="mb-3 mt-10 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">Administration</p>
+      <nav class="space-y-1">
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if request.resolver_match.url_name == 'overview' or request.resolver_match.url_name == 'dashboard' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:overview' %}"{% if request.resolver_match.url_name == 'overview' or request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="h-4 w-4"></i> Overview</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:rooms' %}"><i data-lucide="bed-double" class="h-4 w-4"></i> Rooms</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:staff' %}"><i data-lucide="users-round" class="h-4 w-4"></i> Staff</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:revenue' %}"><i data-lucide="chart-no-axes-combined" class="h-4 w-4"></i> Revenue</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:reservations' %}"><i data-lucide="calendar-check" class="h-4 w-4"></i> Reservations</a>
+      </nav>
+      <div class="mt-auto border-t border-white/10 pt-5">
+        <form method="post" action="{% url 'admin_portal:logout' %}">
+          {% csrf_token %}
+          <button class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" type="submit"><i data-lucide="log-out" class="h-4 w-4"></i> Sign out</button>
+        </form>
+      </div>
+    </aside>
+    <main class="min-h-screen md:pl-72">
+      <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="flex h-[76px] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10">
+          <div class="flex items-center gap-3">
+            <button class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 md:hidden" type="button" aria-label="Open navigation menu" aria-controls="dashboard-sidebar" aria-expanded="false" data-menu-toggle><i data-lucide="menu" class="h-5 w-5"></i></button>
+            <div><p class="text-sm font-bold text-slate-900">Admin workspace</p><p class="hidden text-xs text-slate-500 sm:block">Intercounty Gardens Hotel &amp; Kitui</p></div>
+          </div>
+          <div class="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 sm:gap-2.5 sm:px-4"><i data-lucide="calendar-days" class="h-4 w-4 text-violet-700"></i><span>Today, {% now "D, d M Y" %}</span></div>
+        </div>
+      </header>
+      <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10">
+        {% if messages %}
+          <div class="mb-5 space-y-2" role="status" aria-live="polite">
+            {% for message in messages %}
+              <p class="flex items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900" data-toast>{{ message }}<button class="text-lg leading-none text-emerald-800" type="button" aria-label="Dismiss notification">×</button></p>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% block dashboard_content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  <script src="{% static 'js/lucide.min.js' %}"></script>
+  <script src="{% static 'js/notifications.js' %}"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+    const sidebar = document.getElementById('dashboard-sidebar');
+    const menuToggle = document.querySelector('[data-menu-toggle]');
+    const backdrop = document.querySelector('[data-sidebar-backdrop]');
+    const closeSidebar = () => {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Open navigation menu');
+    };
+    menuToggle.addEventListener('click', () => {
+      const isOpen = sidebar.classList.contains('-translate-x-full');
+      sidebar.classList.toggle('-translate-x-full', !isOpen);
+      backdrop.classList.toggle('hidden', !isOpen);
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    });
+    backdrop.addEventListener('click', closeSidebar);
+    sidebar.querySelectorAll('a, button[type="submit"]').forEach((item) => item.addEventListener('click', closeSidebar));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        closeSidebar();
+        menuToggle.focus();
+      }
+    });
+  </script>
+  {% block page_scripts %}{% endblock %}
+</body>
+</html>
