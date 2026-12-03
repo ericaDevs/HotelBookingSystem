@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponseNotAllowed, JsonResponse
@@ -157,12 +158,23 @@ def bookings(request):
             raise Http404
         selected_room = get_object_or_404(rooms, pk=int(room_id))
 
+    today = timezone.localdate()
+    check_in_date = parse_date(request.GET.get("check_in_date", ""))
+    if check_in_date is None or check_in_date < today:
+        check_in_date = today
+    check_out_date = parse_date(request.GET.get("check_out_date", ""))
+    if check_out_date is None or check_out_date <= check_in_date:
+        check_out_date = check_in_date + timedelta(days=3)
+
     return render(
         request,
         "bookings.html",
         {
             "rooms": rooms,
             "selected_room": selected_room,
-            "today": timezone.localdate(),
+            "today": today,
+            "check_in_date": check_in_date,
+            "check_out_date": check_out_date,
+            "check_out_min": check_in_date + timedelta(days=1),
         },
     )

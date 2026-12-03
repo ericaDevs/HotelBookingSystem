@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.shortcuts import render
 from django.utils import timezone
 from Properties.models import Rooms
@@ -7,13 +9,23 @@ from Admin.models import Contacts
 
 # Create your views here.
 def home(request):
+    today = timezone.localdate()
     rooms = add_current_availability(
         Rooms.objects
         .prefetch_related('images')
         .order_by('room_number'),
-        timezone.localdate(),
+        today,
     )
-    return render(request, 'index.html', {'rooms': rooms, 'today': timezone.localdate()})
+    return render(
+        request,
+        'index.html',
+        {
+            'rooms': rooms,
+            'today': today,
+            'check_out_default': today + timedelta(days=3),
+            'check_out_min': today + timedelta(days=1),
+        },
+    )
 
 
 def about(request):

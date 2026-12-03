@@ -5,6 +5,7 @@ app_name = 'staff'
 
 urlpatterns = [
     path('login/', views.staff_login, name='login'),
+    path('logout/', views.staff_logout, name='logout'),
     path('overview/', views.staff_dashboard, name='dashboard'),
     path('reservations/', views.staff_reservations, name='reservations'),
     path('rooms/', views.staff_rooms, name='rooms'),

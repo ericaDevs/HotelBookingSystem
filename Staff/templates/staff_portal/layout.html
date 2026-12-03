@@ -33,7 +33,10 @@
         <div class="flex items-center gap-2 text-sm font-semibold"><i data-lucide="heart-handshake" class="h-4 w-4 text-violet-200"></i> Front desk at a glance</div>
         <p class="mt-2 text-xs leading-5 text-violet-100/70">Review reservations, customer inquiries, and current room status.</p>
       </div>
-      <a class="mt-4 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'staff:login' %}"><i data-lucide="log-out" class="h-4 w-4"></i> Sign out</a>
+      <form class="mt-4" method="post" action="{% url 'staff:logout' %}">
+        {% csrf_token %}
+        <button class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" type="submit"><i data-lucide="log-out" class="h-4 w-4"></i> Sign out</button>
+      </form>
       <div class="mt-2 flex items-center gap-3 border-t border-white/10 px-2 pt-5">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-200 font-bold text-violet-950">{{ staff_initials }}</span>
         <span class="min-w-0"><strong class="block truncate text-sm">{{ staff_name }}</strong><span class="block truncate text-xs text-violet-200">{{ staff_role }}</span></span>

@@ -91,6 +91,15 @@ def staff_login(request):
     return redirect("admin_portal:login")
 
 
+def staff_logout(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    request.session.pop("staff_user_id", None)
+    request.session.cycle_key()
+    return redirect("admin_portal:login")
+
+
 def staff_dashboard(request):
     today = timezone.localdate()
     room_rows = _room_rows(today)

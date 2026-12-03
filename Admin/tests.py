@@ -19,6 +19,20 @@ from Staff.models import Users
 
 
 class AdminPortalPageTests(TestCase):
+    def test_home_booking_bar_defaults_to_future_dates(self):
+        today = timezone.localdate()
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'id="checkin" type="date" value="{today.isoformat()}" min="{today.isoformat()}"',
+        )
+        self.assertContains(
+            response,
+            f'id="checkout" type="date" value="{(today + timedelta(days=3)).isoformat()}"',
+        )
+
     def test_admin_login_page_renders(self):
         response = self.client.get(reverse('admin_portal:login'))
 
@@ -650,6 +664,20 @@ class ContactSubmissionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'js/contacts.js')
+        self.assertContains(response, 'id="faq"')
+
+    def test_about_and_gallery_calls_to_action_use_working_routes(self):
+        pages = (
+            (reverse('about'), reverse('bookings'), reverse('contact')),
+            (reverse('gallery'), reverse('bookings'), reverse('contact')),
+        )
+        for path, booking_url, contact_url in pages:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, f'href="{booking_url}"')
+                self.assertContains(response, f'href="{contact_url}"')
+                self.assertNotContains(response, 'href="#"')
 
     def test_valid_contact_json_is_cleaned_and_saved(self):
         response = self.post_contact(self.payload)

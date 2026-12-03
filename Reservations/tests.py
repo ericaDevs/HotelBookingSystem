@@ -42,6 +42,26 @@ class BookingSubmissionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "js/bookings.js")
 
+    def test_booking_page_prefills_selected_room_and_future_dates(self):
+        check_in = timezone.localdate() + timedelta(days=5)
+        check_out = check_in + timedelta(days=2)
+
+        response = self.client.get(
+            "/bookings/",
+            {
+                "room": self.room.pk,
+                "check_in_date": check_in.isoformat(),
+                "check_out_date": check_out.isoformat(),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_room"], self.room)
+        self.assertEqual(response.context["check_in_date"], check_in)
+        self.assertEqual(response.context["check_out_date"], check_out)
+        self.assertContains(response, f'value="{check_in.isoformat()}"')
+        self.assertContains(response, f'value="{check_out.isoformat()}"')
+
     def test_booking_page_lists_only_available_rooms(self):
         occupied = Rooms.objects.create(
             room_number=102,

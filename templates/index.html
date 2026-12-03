@@ -56,7 +56,7 @@
             CHECK-IN DATE
           </label>
 <div class="relative">
-<input class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer" id="checkin" type="date" value="2025-06-15"/>
+<input class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer" id="checkin" type="date" value="{{ today|date:'Y-m-d' }}" min="{{ today|date:'Y-m-d' }}"/>
 </div>
 </div>
 <!-- Check-out Field -->
@@ -66,7 +66,7 @@
             CHECK-OUT DATE
           </label>
 <div class="relative">
-<input class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer" id="checkout" type="date" value="2025-06-18"/>
+<input class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer" id="checkout" type="date" value="{{ check_out_default|date:'Y-m-d' }}" min="{{ check_out_min|date:'Y-m-d' }}"/>
 </div>
 </div>
 <!-- Room Type Selector -->
@@ -577,16 +577,30 @@
 </div>
 <script>
   function checkBooking() {
-    var roomId = document.getElementById('room-type').value;
-    if (roomId) {
-      window.location.href = "{% url 'bookings' %}?room=" + encodeURIComponent(roomId);
-    } else {
-      var alertBox = document.getElementById('booking-alert');
-      if (alertBox) {
-        alertBox.classList.remove('hidden');
-        alertBox.textContent = 'No rooms are currently available.';
-      }
+    const roomSelect = document.getElementById('room-type');
+    const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+    const checkInDate = document.getElementById('checkin').value;
+    const checkOutDate = document.getElementById('checkout').value;
+    const alertBox = document.getElementById('booking-alert');
+
+    if (!roomSelect.value || !selectedOption || selectedOption.disabled) {
+      alertBox.classList.remove('hidden');
+      alertBox.textContent = 'No rooms are currently available.';
+      return;
     }
+
+    if (!checkInDate || !checkOutDate || checkOutDate <= checkInDate) {
+      alertBox.classList.remove('hidden');
+      alertBox.textContent = 'Choose a check-in date and a later check-out date.';
+      return;
+    }
+
+    const query = new URLSearchParams({
+      room: roomSelect.value,
+      check_in_date: checkInDate,
+      check_out_date: checkOutDate,
+    });
+    window.location.href = "{% url 'bookings' %}?" + query.toString();
   }
 </script>
     </main>

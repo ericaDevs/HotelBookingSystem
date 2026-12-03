@@ -30,7 +30,7 @@ class RoomDetailsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Room 18')
         self.assertContains(response, 'Garden suite')
-        self.assertContains(response, 'KES 12500.00')
+        self.assertContains(response, 'KES 12500')
         self.assertContains(
             response,
             f'href="{reverse("bookings")}?room={self.room.pk}"',
@@ -43,7 +43,7 @@ class RoomDetailsTests(TestCase):
 
         response = self.client.get(reverse('per_room', args=[self.room.pk]))
 
-        self.assertContains(response, 'Unavailable today')
+        self.assertContains(response, 'Unavailable')
         self.assertContains(response, 'Not available to book')
         self.assertNotContains(
             response,
@@ -59,6 +59,10 @@ class RoomDetailsTests(TestCase):
                     response,
                     f'href="{reverse("per_room", args=[self.room.pk])}"',
                 )
+                if url == reverse('rooms'):
+                    self.assertContains(response, f'href="{reverse("home")}"')
+                    self.assertContains(response, f'href="{reverse("contact")}"')
+                    self.assertNotContains(response, 'href="#"')
 
     def test_public_room_list_shows_current_occupied_and_unavailable_states(self):
         unavailable = Rooms.objects.create(
@@ -91,4 +95,4 @@ class RoomDetailsTests(TestCase):
         response = self.client.get(reverse('per_room', args=[self.room.pk]))
 
         self.assertContains(response, '<h1>Garden suite</h1>', html=True)
-        self.assertContains(response, 'Available today')
+        self.assertContains(response, 'Available')

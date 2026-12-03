@@ -18,6 +18,16 @@ class PortalLoginPageTests(TestCase):
 
         self.assertRedirects(response, reverse("admin_portal:login"))
 
+    def test_staff_logout_clears_staff_session(self):
+        session = self.client.session
+        session["staff_user_id"] = 7
+        session.save()
+
+        response = self.client.post(reverse("staff:logout"))
+
+        self.assertRedirects(response, reverse("admin_portal:login"))
+        self.assertNotIn("staff_user_id", self.client.session)
+
 
 class StaffPortalPageTests(TestCase):
     def setUp(self):
@@ -120,6 +130,10 @@ class StaffPortalPageTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, heading)
                 self.assertContains(response, record)
+                self.assertContains(
+                    response,
+                    f'action="{reverse("staff:logout")}"',
+                )
 
     def test_staff_contacts_module_displays_saved_contact_form_submissions(self):
         Contacts.objects.create(
