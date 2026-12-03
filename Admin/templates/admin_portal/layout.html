@@ -22,6 +22,8 @@
           <span class="mt-1 block text-[10px] font-semibold tracking-[0.22em] text-violet-200">ADMIN CONSOLE</span>
         </span>
       </a>
+
+
       <p class="mb-3 mt-10 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">Administration</p>
       <nav class="space-y-1">
         {% with url_name=request.resolver_match.url_name %}
@@ -30,6 +32,8 @@
           <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if url_name == 'staff' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:staff' %}"{% if url_name == 'staff' %} aria-current="page"{% endif %}><i data-lucide="users-round" class="h-4 w-4"></i> Staff</a>
           <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if url_name == 'revenue' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:revenue' %}"{% if url_name == 'revenue' %} aria-current="page"{% endif %}><i data-lucide="chart-no-axes-combined" class="h-4 w-4"></i> Revenue</a>
           <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if url_name == 'reservations' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:reservations' %}"{% if url_name == 'reservations' %} aria-current="page"{% endif %}><i data-lucide="calendar-check" class="h-4 w-4"></i> Reservations</a>
+          
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if active_nav == 'contacts' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:contacts' %}"{% if active_nav == 'contacts' %} aria-current="page"{% endif %}><i data-lucide="contact-round" class="h-4 w-4"></i> Contacts</a>
         {% endwith %}
       </nav>
       <div class="mt-auto border-t border-white/10 pt-5">

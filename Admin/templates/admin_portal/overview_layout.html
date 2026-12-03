@@ -29,7 +29,10 @@
         <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:staff' %}"><i data-lucide="users-round" class="h-4 w-4"></i> Staff</a>
         <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:revenue' %}"><i data-lucide="chart-no-axes-combined" class="h-4 w-4"></i> Revenue</a>
         <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-violet-100/75 transition hover:bg-white/10 hover:text-white" href="{% url 'admin_portal:reservations' %}"><i data-lucide="calendar-check" class="h-4 w-4"></i> Reservations</a>
+        <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if active_nav == 'contacts' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:contacts' %}"{% if active_nav == 'contacts' %} aria-current="page"{% endif %}><i data-lucide="contact-round" class="h-4 w-4"></i> Contacts</a>
       </nav>
+
+
       <div class="mt-auto border-t border-white/10 pt-5">
         <form method="post" action="{% url 'admin_portal:logout' %}">
           {% csrf_token %}
@@ -37,9 +40,10 @@
         </form>
       </div>
     </aside>
+    
     <main class="min-h-screen min-w-0 flex-1 md:pl-72">
       <header class="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div class="flex h-[76px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div class="flex h-19 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div class="flex items-center gap-3">
             <button class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 md:hidden" type="button" aria-label="Open navigation menu" aria-controls="dashboard-sidebar" aria-expanded="false" data-menu-toggle><i data-lucide="menu" class="h-5 w-5"></i></button>
             <div><p class="text-sm font-bold text-slate-900">Admin workspace</p><p class="hidden text-xs text-slate-500 sm:block">Intercounty Gardens Hotel &amp; Kitui</p></div>

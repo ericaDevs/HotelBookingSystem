@@ -560,6 +560,73 @@ class AdminPortalPageTests(TestCase):
         self.assertEqual(room_row.room_revenue, Decimal('10000.00'))
 
 
+class AdminContactsModuleTests(TestCase):
+    def setUp(self):
+        self.admin = Users.objects.create(
+            fullname='Portal Admin',
+            username='portal-admin',
+            email='admin@example.com',
+            phone='0712345678',
+            role='Admin',
+            password=make_password('admin-pass-123'),
+        )
+        session = self.client.session
+        session['admin_user_id'] = self.admin.pk
+        session.save()
+
+    def test_admin_contacts_module_uses_admin_dashboard_and_lists_submissions(self):
+        contact = Contacts.objects.create(
+            full_name='Alex Guest',
+            email='alex@example.com',
+            phone_number='0712345678',
+            inquery_type='rooms',
+            subject='Room reservation',
+            message='Please send room availability.',
+        )
+
+        response = self.client.get(reverse('admin_portal:contacts'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'ADMIN CONSOLE')
+        self.assertContains(response, 'Customer Contacts')
+        self.assertContains(response, 'Alex Guest')
+        self.assertContains(
+            response,
+            f'action="{reverse("admin_portal:contacts")}"',
+        )
+        self.assertEqual(response.context['contact_metrics']['total'], 1)
+
+    def test_admin_can_delete_contact_submission(self):
+        contact = Contacts.objects.create(
+            full_name='Alex Guest',
+            email='alex@example.com',
+            phone_number='0712345678',
+            inquery_type='rooms',
+            subject='Room reservation',
+            message='Please send room availability.',
+        )
+
+        response = self.client.post(
+            reverse('admin_portal:contacts'),
+            data=json.dumps({'action': 'delete', 'contact_id': contact.pk}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['success'])
+        self.assertFalse(Contacts.objects.filter(pk=contact.pk).exists())
+
+    def test_staff_session_cannot_access_admin_contacts(self):
+        session = self.client.session
+        session.pop('admin_user_id', None)
+        session['staff_user_id'] = self.admin.pk
+        session.save()
+
+        response = self.client.get(reverse('admin_portal:contacts'))
+
+        self.assertRedirects(response, reverse('admin_portal:login'))
+
+
 class ContactSubmissionTests(TestCase):
     def setUp(self):
         self.payload = {

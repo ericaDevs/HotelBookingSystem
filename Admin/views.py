@@ -15,6 +15,7 @@ from django.utils.dateparse import parse_date
 from django.urls import reverse
 
 from Billing.models import Payments
+from HotelSystem.views import get_contact_submissions
 from Properties.models import RoomImage, Rooms
 from Reservations.models import Guests
 from Reservations.availability import add_current_availability, has_room_conflict
@@ -719,3 +720,87 @@ def contacts(request):
         return HttpResponseNotAllowed(["GET", "POST"])
 
     return render(request, "contacts.html")
+
+
+
+
+
+
+# CONTACTS VIEWS
+def admin_contacts(request):
+    admin_id = request.session.get("admin_user_id")
+    admin = (
+        Users.objects.filter(pk=admin_id).first()
+        if isinstance(admin_id, int) and not isinstance(admin_id, bool)
+        else None
+    )
+    if not admin or admin.role.strip().casefold() not in {"admin", "administrator"}:
+        if request.method == "POST":
+            return JsonResponse(
+                {"success": False, "message": "Admin sign-in is required."},
+                status=403,
+            )
+        return redirect("admin_portal:login")
+
+    if request.method == "POST":
+        if request.content_type != "application/json":
+            return JsonResponse(
+                {"success": False, "message": "Send the contact action as JSON."},
+                status=415,
+            )
+        try:
+            payload = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse(
+                {"success": False, "message": "The request body is not valid JSON."},
+                status=400,
+            )
+        if not isinstance(payload, dict) or payload.get("action") != "delete":
+            return JsonResponse(
+                {"success": False, "message": "Unsupported contact action."},
+                status=400,
+            )
+
+        contact_id = payload.get("contact_id")
+        if (
+            not isinstance(contact_id, (str, int))
+            or not str(contact_id).isdecimal()
+            or len(str(contact_id)) > 19
+            or int(contact_id) > 9223372036854775807
+        ):
+            return JsonResponse(
+                {"success": False, "message": "Select a valid contact record."},
+                status=400,
+            )
+
+        contact = Contacts.objects.filter(pk=int(contact_id)).first()
+        if contact is None:
+            return JsonResponse(
+                {"success": False, "message": "This contact record no longer exists."},
+                status=404,
+            )
+
+        contact.delete()
+        return JsonResponse(
+            {"success": True, "message": "Contact record deleted."},
+        )
+
+    if request.method != "GET":
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    contact_messages = get_contact_submissions()
+    metrics = contact_messages.aggregate(
+        total=Count("pk"),
+        rooms=Count("pk", filter=Q(inquery_type="rooms")),
+        events=Count("pk", filter=Q(inquery_type="conferences")),
+        other=Count(
+            "pk",
+            filter=~Q(inquery_type__in=("rooms", "conferences")),
+        ),
+    )
+    context = {
+        "active_nav": "contacts",
+        "contact_messages": contact_messages,
+        "contact_metrics": metrics,
+    }
+    return render(request, "admin_portal/contacts.html", context)

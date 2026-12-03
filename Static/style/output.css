@@ -551,6 +551,9 @@
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
+  .h-19 {
+    height: calc(var(--spacing) * 19);
+  }
   .h-20 {
     height: calc(var(--spacing) * 20);
   }
@@ -996,6 +999,12 @@
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--color-white) 15%, transparent);
     }
+  }
+  .border-l-\[\#4c1d5b\] {
+    border-left-color: #4c1d5b;
+  }
+  .border-l-\[\#\] {
+    border-left-color: #;
   }
   .border-l-amber-500 {
     border-left-color: var(--color-amber-500);
