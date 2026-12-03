@@ -19,6 +19,19 @@ from Staff.models import Users
 
 
 class AdminPortalPageTests(TestCase):
+    def setUp(self):
+        admin = Users.objects.create(
+            fullname='Dashboard Test Admin',
+            username='dashboard-test-admin',
+            email='dashboard-admin@example.com',
+            phone='0712345678',
+            role='Admin',
+            password=make_password('dashboard-pass-123'),
+        )
+        session = self.client.session
+        session['admin_user_id'] = admin.pk
+        session.save()
+
     def test_home_booking_bar_defaults_to_future_dates(self):
         today = timezone.localdate()
         response = self.client.get(reverse('home'))
@@ -56,6 +69,25 @@ class AdminPortalPageTests(TestCase):
             response,
             f'action="{reverse("admin_portal:logout")}"',
         )
+
+    def test_admin_dashboard_redirects_without_admin_session(self):
+        session = self.client.session
+        session.pop('admin_user_id', None)
+        session.save()
+
+        pages = (
+            'overview',
+            'dashboard',
+            'reservations',
+            'rooms',
+            'staff',
+            'revenue',
+            'contacts',
+        )
+        for page in pages:
+            with self.subTest(page=page):
+                response = self.client.get(reverse(f'admin_portal:{page}'))
+                self.assertRedirects(response, reverse('admin_portal:login'))
 
     def test_admin_sign_out_clears_role_sessions(self):
         session = self.client.session
@@ -587,6 +619,27 @@ class AdminContactsModuleTests(TestCase):
         session = self.client.session
         session['admin_user_id'] = self.admin.pk
         session.save()
+
+    def test_admin_login_session_can_navigate_to_contacts(self):
+        session = self.client.session
+        session.pop('admin_user_id', None)
+        session.save()
+
+        login_response = self.client.post(
+            reverse('admin_portal:login_api'),
+            data=json.dumps({
+                'username': 'portal-admin',
+                'role': 'Admin',
+                'password': 'admin-pass-123',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(login_response.status_code, 200)
+
+        response = self.client.get(reverse('admin_portal:contacts'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Customer Contacts')
 
     def test_admin_contacts_module_uses_admin_dashboard_and_lists_submissions(self):
         contact = Contacts.objects.create(

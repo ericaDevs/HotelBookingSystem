@@ -1,6 +1,7 @@
 import json
 import re
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from django import forms
 from django.contrib import messages
@@ -21,6 +22,28 @@ from Reservations.models import Guests
 from Reservations.availability import add_current_availability, has_room_conflict
 from Staff.models import Users
 from Admin.models import Contacts
+
+
+def admin_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        admin_id = request.session.get("admin_user_id")
+        admin = (
+            Users.objects.filter(pk=admin_id).first()
+            if isinstance(admin_id, int) and not isinstance(admin_id, bool)
+            else None
+        )
+        if not admin or admin.role.strip().casefold() not in {"admin", "administrator"}:
+            request.session.pop("admin_user_id", None)
+            if request.method == "POST":
+                return JsonResponse(
+                    {"success": False, "message": "Admin sign-in is required."},
+                    status=403,
+                )
+            return redirect("admin_portal:login")
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
 
 
 
@@ -150,6 +173,7 @@ def api_endpoint(request):
 
 
 # DASHBOARD OVERVIEW VIEW
+@admin_required
 def overview(request):
     today = timezone.localdate()
     in_house = Guests.objects.filter(
@@ -213,6 +237,7 @@ def overview(request):
 
 
 # RESERVATION VIEW
+@admin_required
 def reservation_management(request):
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -338,6 +363,7 @@ def reservation_management(request):
     })
 
 
+@admin_required
 def room_management(request):
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -503,6 +529,7 @@ def room_management(request):
     })
 
 
+@admin_required
 def team_management(request):
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -574,6 +601,7 @@ def team_management(request):
     })
 
 
+@admin_required
 def revenue_management(request):
     start_text = request.GET.get('start_date', '')
     end_text = request.GET.get('end_date', '')
@@ -727,21 +755,8 @@ def contacts(request):
 
 
 # CONTACTS VIEWS
+@admin_required
 def admin_contacts(request):
-    admin_id = request.session.get("admin_user_id")
-    admin = (
-        Users.objects.filter(pk=admin_id).first()
-        if isinstance(admin_id, int) and not isinstance(admin_id, bool)
-        else None
-    )
-    if not admin or admin.role.strip().casefold() not in {"admin", "administrator"}:
-        if request.method == "POST":
-            return JsonResponse(
-                {"success": False, "message": "Admin sign-in is required."},
-                status=403,
-            )
-        return redirect("admin_portal:login")
-
     if request.method == "POST":
         if request.content_type != "application/json":
             return JsonResponse(

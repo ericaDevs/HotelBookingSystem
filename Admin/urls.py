@@ -13,7 +13,6 @@ urlpatterns = [
     path('rooms/', views.room_management, name='rooms'),
     path('staff/', views.team_management, name='staff'),
     path('revenue/', views.revenue_management, name='revenue'),
-    path('contacts/', views.admin_contacts, name='contacts'),
-    path('staff/contacts/', views.admin_contacts, name='staff_contacts'),
+    path('contacts/', views.admin_contacts, name='contacts')
 ]
 
