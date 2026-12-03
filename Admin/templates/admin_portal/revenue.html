@@ -2,62 +2,146 @@
 
 {% block title %}Revenue{% endblock %}
 {% block dashboard_content %}
-  <section class="page-heading">
-    <div>
-      <h1>Revenue</h1>
-      <p>Review room and food collections, payment methods and transaction dates.</p>
-    </div>
-    <span class="date-pill"><i data-lucide="calendar-days"></i> {% now "D, d M Y" %}</span>
-  </section>
-
-  <section class="metrics-grid" aria-label="Revenue summary">
-    <article class="metric-card">
-      <div class="metric-top"><span class="metric-label">Total collected</span><span class="metric-icon"><i data-lucide="wallet"></i></span></div>
-      <p class="metric-value">KES {{ total_revenue|floatformat:2 }}</p><span class="metric-change neutral">{{ payment_count }} payments in selected dates</span>
-    </article>
-    <article class="metric-card">
-      <div class="metric-top"><span class="metric-label">Room revenue</span><span class="metric-icon"><i data-lucide="bed-double"></i></span></div>
-      <p class="metric-value">KES {{ room_revenue|floatformat:2 }}</p><span class="metric-change neutral">Payments categorized as room</span>
-    </article>
-    <article class="metric-card">
-      <div class="metric-top"><span class="metric-label">Food revenue</span><span class="metric-icon"><i data-lucide="utensils"></i></span></div>
-      <p class="metric-value">KES {{ food_revenue|floatformat:2 }}</p><span class="metric-change neutral">Payments categorized as food</span>
-    </article>
-    <article class="metric-card">
-      <div class="metric-top"><span class="metric-label">Other payments</span><span class="metric-icon"><i data-lucide="receipt"></i></span></div>
-      <p class="metric-value">KES {{ other_revenue|floatformat:2 }}</p><span class="metric-change neutral">Unclassified or other income</span>
-    </article>
-  </section>
-
-  <section class="panel">
-    <header class="panel-toolbar">
-      <div><h2>Payment history</h2><p>Filter transaction dates to review collections.</p></div>
-      <form class="filter-form" method="get">
-        <label class="filter-field">From<input type="date" name="start_date" value="{{ start_date_value }}"></label>
-        <label class="filter-field">To<input type="date" name="end_date" value="{{ end_date_value }}"></label>
-        <button class="dashboard-button" type="submit"><i data-lucide="filter"></i> Apply</button>
-        {% if start_date_value or end_date_value %}<a class="dashboard-button secondary" href="{% url 'admin_portal:revenue' %}">Clear</a>{% endif %}
-      </form>
+  <div class="space-y-6">
+    <!-- Tier 1: Top Page Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Financial ledger · Collections</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Revenue</h1>
+        <p class="mt-1 text-sm text-gray-500">Review room and food collections, payment methods, and transaction dates.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <span class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm whitespace-nowrap">
+          <i data-lucide="calendar-days" class="h-4 w-4 text-indigo-600"></i>
+          {% now "D, d M Y" %}
+        </span>
+      </div>
     </header>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Payment</th><th>Date and time</th><th>Guest</th><th>Room</th><th>Category</th><th>Method</th><th>Amount</th></tr></thead>
-        <tbody>
-          {% for payment in payments %}
+
+    <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Revenue summary">
+      <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Total collected</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ total_revenue|floatformat:2 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="wallet" class="h-5 w-5"></i>
+          </span>
+        </div>
+      </article>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-emerald-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Room revenue</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ room_revenue|floatformat:2 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="bed-double" class="h-5 w-5"></i>
+          </span>
+        </div>
+      </article>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Food revenue</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ food_revenue|floatformat:2 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i data-lucide="utensils" class="h-5 w-5"></i>
+          </span>
+        </div>
+      </article>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-amber-500 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Other payments</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ other_revenue|floatformat:2 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="receipt" class="h-5 w-5"></i>
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Tier 3: Display Table Section -->
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+      <header class="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Payment history</h2>
+          <p class="mt-0.5 text-xs text-gray-500">{{ payment_count }} payment{{ payment_count|pluralize }} in selected date range</p>
+        </div>
+        <form class="flex flex-wrap items-end gap-2.5" method="get">
+          <label class="block text-xs font-semibold text-gray-600">From
+            <input type="date" name="start_date" value="{{ start_date_value }}" class="mt-1 block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+          </label>
+          <label class="block text-xs font-semibold text-gray-600">To
+            <input type="date" name="end_date" value="{{ end_date_value }}" class="mt-1 block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+          </label>
+          <button class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#4c1d5b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3e164a] whitespace-nowrap cursor-pointer" type="submit">
+            <i data-lucide="filter" class="h-4 w-4"></i> Apply
+          </button>
+          {% if start_date_value or end_date_value %}
+            <a class="inline-flex h-9 items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap" href="{% url 'admin_portal:revenue' %}">Clear</a>
+          {% endif %}
+        </form>
+      </header>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
             <tr>
-              <td><strong>#{{ payment.payment_id }}</strong></td>
-              <td>{{ payment.payment_date|date:"d M Y, H:i" }}</td>
-              <td>{{ payment.guest.full_name }}<br><span class="metric-label">{{ payment.guest.email }}</span></td>
-              <td>{% if payment.guest.room %}#{{ payment.guest.room.room_number }} · {{ payment.guest.room.room_category }}{% else %}<span class="metric-label">Not assigned</span>{% endif %}</td>
-              <td><span class="status {{ payment.category }}">{{ payment.get_category_display }}</span></td>
-              <td>{{ payment.payment_method }}</td>
-              <td><strong>KES {{ payment.amount|floatformat:2 }}</strong></td>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Payment</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Date and time</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Guest</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Room</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Category</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Method</th>
+              <th scope="col" class="px-5 py-3 text-right whitespace-nowrap">Amount</th>
             </tr>
-          {% empty %}
-            <tr><td class="empty-table" colspan="7">No payments found for the selected date range.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            {% for payment in payments %}
+              <tr class="transition-colors hover:bg-gray-50">
+                <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">#{{ payment.payment_id }}</td>
+                <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">{{ payment.payment_date|date:"d M Y, H:i" }}</td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-semibold text-gray-900">{{ payment.guest.full_name }}</div>
+                  <div class="text-xs text-gray-500">{{ payment.guest.email }}</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if payment.guest.room %}
+                    <span class="font-medium text-gray-900">#{{ payment.guest.room.room_number }}</span>
+                    <span class="text-xs text-gray-500"> · {{ payment.guest.room.room_category }}</span>
+                  {% else %}
+                    <span class="text-xs text-gray-400">Not assigned</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if payment.category == 'room' %}
+                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ payment.get_category_display }}</span>
+                  {% elif payment.category == 'food' %}
+                    <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">{{ payment.get_category_display }}</span>
+                  {% else %}
+                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ payment.get_category_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-gray-700 whitespace-nowrap">{{ payment.payment_method }}</td>
+                <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">KES {{ payment.amount|floatformat:2 }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="7">No payments found for the selected date range.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 {% endblock %}

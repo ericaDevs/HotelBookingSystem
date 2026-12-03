@@ -2,98 +2,184 @@
 
 {% block title %}Reservations{% endblock %}
 {% block dashboard_content %}
-  <div class="staff-module staff-reservations">
-    <header class="staff-module-heading">
-      <div>
-        <div class="staff-eyebrow"><span></span> FRONT DESK OPERATIONS <b>·</b> Reservation register</div>
-        <h1>Guest Reservations</h1>
-        <p>Review guest contacts, stay dates, room assignments, and current stay status.</p>
+  <div class="space-y-6">
+    <!-- Tier 1: Top Page Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Front desk operations · Reservation register</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Guest Reservations</h1>
+        <p class="mt-1 text-sm text-gray-500">Review guest contacts, stay dates, room assignments, and current stay status.</p>
       </div>
-      <div class="staff-heading-actions">
-        <details class="staff-date-filter">
-          <summary><i data-lucide="calendar-days"></i> Filter dates</summary>
-          <div class="staff-date-popover">
-            <label>From<input type="date" id="staff-date-from"></label>
-            <label>To<input type="date" id="staff-date-to"></label>
-            <button type="button" id="staff-clear-dates">Clear dates</button>
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <details class="relative">
+          <summary class="inline-flex list-none items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 whitespace-nowrap cursor-pointer">
+            <i data-lucide="calendar-days" class="h-4 w-4 text-indigo-600"></i>
+            Filter dates
+          </summary>
+          <div class="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-lg">
+            <label class="block text-xs font-semibold text-gray-700">From
+              <input type="date" id="staff-date-from" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+            </label>
+            <label class="block text-xs font-semibold text-gray-700">To
+              <input type="date" id="staff-date-to" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+            </label>
+            <button type="button" id="staff-clear-dates" class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer">Clear dates</button>
           </div>
         </details>
-        <button class="staff-outline-button" type="button" id="staff-export-reservations"><i data-lucide="download"></i> Download roster</button>
+        <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3e164a] whitespace-nowrap cursor-pointer" type="button" id="staff-export-reservations">
+          <i data-lucide="download" class="h-4 w-4"></i>
+          Download roster
+        </button>
       </div>
     </header>
 
-    <section class="staff-metrics" aria-label="Reservation summary">
-      <article class="staff-metric">
-        <div><span>All reservations</span><i data-lucide="clipboard-list"></i></div>
-        <strong>{{ total_reservations }}</strong>
-        <small>Saved guest records</small>
+    <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Reservation summary">
+      <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">All reservations</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ total_reservations }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="clipboard-list" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="staff-metric metric-arrivals">
-        <div><span>Arrivals today</span><i data-lucide="log-in"></i></div>
-        <strong>{{ arrivals_today }}</strong>
-        <small>Check-ins scheduled today</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Arrivals today</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ arrivals_today }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i data-lucide="log-in" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="staff-metric metric-departures">
-        <div><span>Departures today</span><i data-lucide="log-out"></i></div>
-        <strong>{{ departures_today }}</strong>
-        <small>Check-outs scheduled today</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-emerald-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">In-house guests</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ in_house }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="hotel" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="staff-metric metric-inhouse">
-        <div><span>In-house guests</span><i data-lucide="hotel"></i></div>
-        <strong>{{ in_house }}</strong>
-        <small>Active stays today</small>
-      </article>
-      <article class="staff-metric metric-arrivals">
-        <div><span>Upcoming guests</span><i data-lucide="calendar-clock"></i></div>
-        <strong>{{ upcoming }}</strong>
-        <small>Future check-ins</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-amber-500 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Departures today</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ departures_today }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="log-out" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
     </section>
 
-
-
-    <section class="staff-directory">
-      <div class="staff-filter-panel">
-        <div class="staff-filter-row">
-          <label class="staff-search"><i data-lucide="search"></i><input id="staff-reservation-search" type="search" value="{{ search_query }}" placeholder="Search name, phone, email, ID, or room..."></label>
-          <span class="staff-live-indicator"><i></i> Saved reservation records</span>
+    <!-- Tier 3: Display Table Section -->
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+      <header class="space-y-3 border-b border-gray-200 px-5 py-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-gray-900">Guest stay directory</h2>
+            <p class="mt-0.5 text-xs text-gray-500">Search by guest name, phone, email, ID, or room number</p>
+          </div>
+          <label class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 text-gray-400"></i>
+            <input id="staff-reservation-search" type="search" value="{{ search_query }}" placeholder="Search name, phone, email, ID, or room..." class="h-9 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none sm:w-72">
+          </label>
         </div>
-        <nav class="staff-status-tabs" aria-label="Filter reservations by status">
-          <button type="button" class="active" data-reservation-status="all">All ({{ total_reservations }})</button>
-          <button type="button" data-reservation-status="in-house">In house ({{ in_house }})</button>
-          <button type="button" data-reservation-status="upcoming">Upcoming ({{ upcoming }})</button>
-          <button type="button" data-reservation-status="checked-out">Checked out ({{ checked_out }})</button>
+        <nav class="flex flex-wrap items-center gap-2" aria-label="Filter reservations by status">
+          <button type="button" class="portal-tab active rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 cursor-pointer" data-reservation-status="all">All ({{ total_reservations }})</button>
+          <button type="button" class="portal-tab rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 cursor-pointer" data-reservation-status="in-house">In house ({{ in_house }})</button>
+          <button type="button" class="portal-tab rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 cursor-pointer" data-reservation-status="upcoming">Upcoming ({{ upcoming }})</button>
+          <button type="button" class="portal-tab rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 cursor-pointer" data-reservation-status="checked-out">Checked out ({{ checked_out }})</button>
+          <span class="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Saved reservation records</span>
         </nav>
-      </div>
-      <div class="staff-table-wrap">
-        <table class="staff-table staff-reservation-table">
-          <thead><tr><th>Guest</th><th>Contact</th><th>Identity</th><th>Stay dates</th><th>Assigned room</th><th>Stay status</th></tr></thead>
-          <tbody id="staff-reservation-rows">
+      </header>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <tr>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Guest</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Contact</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Identity</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay dates</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Assigned room</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay status</th>
+            </tr>
+          </thead>
+          <tbody id="staff-reservation-rows" class="divide-y divide-gray-200 bg-white">
             {% for row in reservations %}
               {% with guest=row.guest %}
-                <tr class="staff-reservation-row"
+                <tr class="staff-reservation-row transition-colors hover:bg-gray-50"
                     data-status="{{ row.status_key }}"
                     data-search="{{ guest.full_name|lower }} {{ guest.phone_number|lower }} {{ guest.email|lower }} {{ guest.Id_no|lower }} {{ guest.room.room_category|default:''|lower }} {{ guest.room.room_number|default:'' }}"
                     data-check-in="{{ guest.check_in_date|date:'Y-m-d' }}"
                     data-check-out="{{ guest.check_out_date|date:'Y-m-d' }}">
-                  <td><span class="staff-guest-cell"><span class="staff-avatar">{{ guest.full_name|slice:":1"|upper }}</span><span><strong>{{ guest.full_name }}</strong><small>#RES-{{ guest.pk }}</small></span></span></td>
-                  <td><strong>{{ guest.phone_number }}</strong><small>{{ guest.email }}</small></td>
-                  <td><span class="staff-identity-chip">{{ guest.Id_no }}</span></td>
-                  <td><strong>{{ guest.check_in_date|date:"M d, Y" }}</strong><small>to {{ guest.check_out_date|date:"M d, Y" }}</small></td>
-                  <td>{% if guest.room %}<strong>Room {{ guest.room.room_number }}</strong><small>{{ guest.room.room_category }}</small>{% else %}<span class="staff-unassigned">Not assigned</span>{% endif %}</td>
-                  <td><span class="staff-status {{ row.status_key }}">{{ row.status }}</span></td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <div class="flex items-center gap-3">
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">{{ guest.full_name|slice:":1"|upper }}</span>
+                      <div>
+                        <strong class="block font-semibold text-gray-900">{{ guest.full_name }}</strong>
+                        <small class="block text-xs text-gray-500">#RES-{{ guest.pk }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <strong class="block font-medium text-gray-900">{{ guest.phone_number }}</strong>
+                    <small class="block text-xs text-gray-500">{{ guest.email }}</small>
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ guest.Id_no }}</span>
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <strong class="block font-medium text-gray-900">{{ guest.check_in_date|date:"M d, Y" }}</strong>
+                    <small class="block text-xs text-gray-500">to {{ guest.check_out_date|date:"M d, Y" }}</small>
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    {% if guest.room %}
+                      <strong class="block font-medium text-gray-900">Room {{ guest.room.room_number }}</strong>
+                      <small class="block text-xs text-gray-500">{{ guest.room.room_category }}</small>
+                    {% else %}
+                      <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Not assigned</span>
+                    {% endif %}
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    {% if row.status_key == 'in-house' %}
+                      <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ row.status }}</span>
+                    {% elif row.status_key == 'upcoming' %}
+                      <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">{{ row.status }}</span>
+                    {% else %}
+                      <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">{{ row.status }}</span>
+                    {% endif %}
+                  </td>
                 </tr>
               {% endwith %}
             {% empty %}
-              <tr><td class="staff-empty-cell" colspan="6">No reservation records have been saved yet.</td></tr>
+              <tr>
+                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="6">No reservation records have been saved yet.</td>
+              </tr>
             {% endfor %}
-            <tr id="staff-reservation-empty" hidden><td class="staff-empty-cell" colspan="6">No reservations match these filters.</td></tr>
+            <tr id="staff-reservation-empty" hidden>
+              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="6">No reservations match these filters.</td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <footer class="staff-table-footer">
+
+      <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-xs text-gray-500">
         <span id="staff-reservation-count">Showing {{ total_reservations }} records</span>
-        <nav class="staff-pagination" id="staff-reservation-pagination" aria-label="Reservation pages"></nav>
+        <nav class="portal-pagination flex flex-wrap items-center gap-1.5" id="staff-reservation-pagination" aria-label="Reservation pages"></nav>
       </footer>
     </section>
   </div>

@@ -3,226 +3,359 @@
 
 {% block title %}Rooms &amp; Inventory{% endblock %}
 {% block dashboard_content %}
-  <div class="rooms-management">
-    <div class="rooms-eyebrow"><span></span> PROPERTY MANAGEMENT SYSTEM <b>·</b> WING KITUI</div>
-    <section class="rooms-heading">
-      <div>
-        <h1>Rooms &amp; Inventory Management</h1>
-        <p>Manage room categories, rates, operational status, reservations, and attributed room revenue.</p>
+  <div class="space-y-6">
+    <!-- Tier 1: Top Page Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Property management · Wing Kitui</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Rooms &amp; Inventory Management</h1>
+        <p class="mt-1 text-sm text-gray-500">Manage room categories, nightly rates, operational status, and attributed room revenue.</p>
       </div>
-      <div class="rooms-heading-actions">
-        <button class="rooms-secondary-button" type="button" id="bulk-availability-trigger"><i data-lucide="sliders-horizontal"></i> Bulk Status Update</button>
-        <button class="rooms-primary-button" type="button" data-modal-open="room-modal"><i data-lucide="plus-circle"></i> Add New Room</button>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 whitespace-nowrap cursor-pointer" type="button" id="bulk-availability-trigger">
+          <i data-lucide="sliders-horizontal" class="h-4 w-4"></i>
+          Bulk Status Update
+        </button>
+        <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3e164a] whitespace-nowrap cursor-pointer" type="button" data-modal-open="room-modal">
+          <i data-lucide="plus-circle" class="h-4 w-4"></i>
+          Add New Room
+        </button>
       </div>
-    </section>
+    </header>
 
-    <section class="rooms-metrics" aria-label="Room inventory metrics">
-      <article class="rooms-metric rooms-metric-purple">
-        <div><span>Total inventory</span><i data-lucide="archive"></i></div>
-        <strong>{{ total_rooms }}</strong>
-        <small>Active units</small>
-        <span class="rooms-metric-foot">{{ room_categories|length }} room categor{{ room_categories|length|pluralize:"y,ies" }}</span>
+    <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Room inventory metrics">
+      <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Total inventory</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ total_rooms }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="archive" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rooms-metric rooms-metric-green">
-        <div><span>Currently available</span><i data-lucide="door-open"></i></div>
-        <strong>{{ available_rooms }}</strong>
-        <small>Ready to book</small>
-        <span class="rooms-status-pill is-available"><i></i> Ready to book</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-emerald-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Currently available</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ available_rooms }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="door-open" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rooms-metric rooms-metric-red">
-        <div><span>Unavailable</span><i data-lucide="ban"></i></div>
-        <strong>{{ unavailable_rooms }}</strong>
-        <small>Dirty or out of service</small>
-        <span class="rooms-status-pill is-unavailable"><i></i> Not bookable</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-amber-500 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Unavailable</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ unavailable_rooms }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="ban" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rooms-metric rooms-metric-pink">
-        <div><span>Total attributed revenue</span><i data-lucide="wallet"></i></div>
-        <strong class="rooms-revenue-value">KES {{ total_room_revenue|floatformat:0 }}</strong>
-        <small>Linked room payments</small>
-        <span class="rooms-metric-foot">KES {{ unassigned_room_revenue|floatformat:0 }} unassigned</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Attributed revenue</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ total_room_revenue|floatformat:0 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i data-lucide="wallet" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
     </section>
 
     {% if unassigned_room_revenue %}
-      <p class="info-note rooms-info-note"><i data-lucide="info"></i><span>Some room payments are not attributed because their guest reservation has no room assignment. Edit the reservation to include a room.</span></p>
+      <p class="flex items-center gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-medium text-sky-900">
+        <i data-lucide="info" class="h-4 w-4 shrink-0 text-sky-600"></i>
+        <span>KES {{ unassigned_room_revenue|floatformat:0 }} in room payments is not attributed because those guest reservations have no room assignment yet. Edit the reservation to assign a room.</span>
+      </p>
     {% endif %}
 
-    <section class="rooms-feature">
-      <img src="{% static 'images/hero two.webp' %}" alt="Intercounty Gardens hotel and pool">
-      <div class="rooms-feature-copy">
-        <span><i data-lucide="sparkles"></i> INVENTORY SNAPSHOT <b>·</b> HOTEL OPERATIONS</span>
-        <h2>Room rates and availability in one place</h2>
-        <p>Track each room's status, linked stays, and room payments from the inventory below.</p>
-      </div>
-      <div class="rooms-feature-stats">
-        <span><small>Average nightly rate</small><strong>KES {{ average_nightly_rate|floatformat:0 }}</strong></span>
-        <span><small>Linked reservations</small><strong>{{ room_reservation_count }}</strong></span>
-      </div>
-    </section>
+    <!-- Tier 3: Display Table Section -->
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+      <header class="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Room inventory</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Average nightly rate: KES {{ average_nightly_rate|floatformat:0 }} · {{ room_reservation_count }} linked reservations</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="relative flex items-center">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 h-4 w-4 text-gray-400"></i>
+            <input id="room-search" type="search" placeholder="Search room or category..." class="h-9 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none sm:w-52">
+          </label>
+          <label>
+            <span class="sr-only">Filter by room category</span>
+            <select id="room-category-filter" class="h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+              <option value="">All Categories</option>
+              {% for category in room_categories %}<option value="{{ category.room_category|lower }}">{{ category.room_category }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>
+            <span class="sr-only">Filter by availability</span>
+            <select id="room-availability-filter" class="h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+              <option value="">All Statuses</option>
+              <option value="available">Available</option>
+              <option value="occupied">Occupied</option>
+              <option value="unavailable">Unavailable</option>
+            </select>
+          </label>
+          <span class="text-xs font-medium text-gray-500 whitespace-nowrap" id="room-showing-count" data-total="{{ total_rooms }}">Showing {{ total_rooms }} of {{ total_rooms }}</span>
+          <button class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 transition hover:bg-gray-50 cursor-pointer" type="button" id="reset-room-filters" aria-label="Reset room filters" title="Reset filters">
+            <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </header>
 
-    <section class="rooms-inventory">
-      <div class="rooms-filter-panel">
-        <label class="rooms-search"><i data-lucide="search"></i><input id="room-search" type="search" placeholder="Search room number, category..."></label>
-        <label><span class="sr-only">Filter by room category</span>
-          <select id="room-category-filter"><option value="">All Categories</option>{% for category in room_categories %}<option value="{{ category.room_category|lower }}">{{ category.room_category }}</option>{% endfor %}</select>
-        </label>
-        <label><span class="sr-only">Filter by availability</span>
-          <select id="room-availability-filter"><option value="">All Statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="unavailable">Unavailable</option></select>
-        </label>
-        <span class="rooms-showing" id="room-showing-count" data-total="{{ total_rooms }}">Showing {{ total_rooms }} of {{ total_rooms }}</span>
-        <button class="rooms-reset-button" type="button" id="reset-room-filters" aria-label="Reset room filters"><i data-lucide="rotate-ccw"></i></button>
-      </div>
-      <div class="rooms-table-wrap">
-        <table class="rooms-table">
-          <thead>
-            <tr><th><input type="checkbox" id="select-visible-rooms" aria-label="Select visible rooms"> Room no. &amp; floor</th><th>Room category &amp; details</th><th>Nightly rate</th><th>Reservations</th><th>Attributed revenue</th><th>Status</th><th>Actions</th></tr>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <tr>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" id="select-visible-rooms" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" aria-label="Select visible rooms">
+                  <span>Room</span>
+                </label>
+              </th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Category</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Nightly rate</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Reservations</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Attributed revenue</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Status</th>
+              <th scope="col" class="px-5 py-3 text-right whitespace-nowrap">Actions</th>
+            </tr>
           </thead>
-          <tbody id="rooms-table-body">
+          <tbody id="rooms-table-body" class="divide-y divide-gray-200 bg-white">
             {% for room in rooms %}
-              <tr class="room-data-row"
+              <tr class="room-data-row transition-colors hover:bg-gray-50"
                   data-search="{{ room.room_number }} {{ room.room_category|lower }}"
                   data-room-type="{{ room.room_category|lower }}"
                   data-available="{{ room.status|lower }}">
-                <td><span class="room-number-cell"><input type="checkbox" class="room-select" value="{{ room.pk }}" aria-label="Select room {{ room.room_number }}"><span><a href="{% url 'per_room' room.pk %}"><strong>Room {{ room.room_number }}</strong></a><small>Inventory record</small></span></span></td>
-                <td><strong>{{ room.room_category }}</strong><small>Room {{ room.room_number }} · Hotel room</small></td>
-                <td><strong>KES {{ room.price|floatformat:0 }}</strong><small>per night</small></td>
-                <td><span class="room-stay-count"><i data-lucide="bed-double"></i>{{ room.reservation_count }} stay{{ room.reservation_count|pluralize }}</span></td>
-                <td><strong>KES {{ room.room_revenue|default_if_none:"0.00"|floatformat:0 }}</strong><small>Linked room payments</small></td>
-                <td><span class="room-availability {% if room.status == 'Available' %}is-available{% else %}is-unavailable{% endif %}"><i></i> {{ room.status }}</span></td>
-                <td>
-                  <div class="rooms-row-actions">
-                    <button class="room-icon-button" type="button" data-edit-room
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="flex items-center gap-3">
+                    <input type="checkbox" class="room-select h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" value="{{ room.pk }}" aria-label="Select room {{ room.room_number }}">
+                    <div>
+                      <a href="{% url 'per_room' room.pk %}" class="font-semibold text-gray-900 hover:text-indigo-700">Room {{ room.room_number }}</a>
+                      <div class="text-xs text-gray-500">Inventory record</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-medium text-gray-900">{{ room.room_category }}</div>
+                  <div class="text-xs text-gray-500">Room {{ room.room_number }} · Hotel room</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-semibold text-gray-900">KES {{ room.price|floatformat:0 }}</div>
+                  <div class="text-xs text-gray-500">per night</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+                    <i data-lucide="bed-double" class="h-3.5 w-3.5 text-gray-500"></i>
+                    {{ room.reservation_count }} stay{{ room.reservation_count|pluralize }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-semibold text-gray-900">KES {{ room.room_revenue|default_if_none:"0.00"|floatformat:0 }}</div>
+                  <div class="text-xs text-gray-500">Linked room payments</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if room.status == 'Available' %}
+                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ room.status }}</span>
+                  {% elif room.status == 'Occupied' %}
+                    <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">{{ room.status }}</span>
+                  {% else %}
+                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ room.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 hover:text-indigo-700 cursor-pointer" type="button" data-edit-room
                       data-id="{{ room.pk }}" data-number="{{ room.room_number }}"
                       data-type="{{ room.room_category }}" data-price="{{ room.price }}"
                       data-status="{{ room.status }}"
-                      aria-label="Edit room {{ room.room_number }}"><i data-lucide="pencil"></i></button>
-                    <button class="room-icon-button delete" type="button" data-delete-room
+                      aria-label="Edit room {{ room.room_number }}" title="Edit room">
+                      <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                    </button>
+                    <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer" type="button" data-delete-room
                       data-id="{{ room.pk }}" data-number="{{ room.room_number }}"
-                      aria-label="Remove room {{ room.room_number }}"><i data-lucide="trash-2"></i></button>
+                      aria-label="Remove room {{ room.room_number }}" title="Remove room">
+                      <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                    </button>
                   </div>
                 </td>
               </tr>
             {% endfor %}
-            <tr id="rooms-empty-row" hidden><td colspan="7">No rooms match these filters.</td></tr>
+            <tr id="rooms-empty-row" hidden>
+              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="7">No rooms match these filters.</td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <footer class="rooms-table-footer">
+
+      <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-xs text-gray-500">
         <span id="rooms-page-summary">Showing 0 of {{ total_rooms }} rooms</span>
-        <nav class="rooms-pagination" id="rooms-pagination" aria-label="Room inventory pages"></nav>
+        <nav class="portal-pagination flex flex-wrap items-center gap-1.5" id="rooms-pagination" aria-label="Room inventory pages"></nav>
       </footer>
     </section>
 
-    <div class="rooms-bottom-grid">
-      <section class="rooms-breakdown">
-        <header><span><small>CATEGORY BREAKDOWN</small><strong>Inventory by room type</strong></span><i data-lucide="chart-pie"></i></header>
-        <div class="rooms-breakdown-content">
-          <div class="rooms-donut" style="background: {{ category_gradient }}"><span><strong>{{ total_rooms }}</strong><small>rooms</small></span></div>
-          <ul>
+    <!-- Category Breakdown & Availability Board -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <header class="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Category breakdown</p>
+            <h2 class="mt-0.5 text-base font-semibold text-gray-900">Inventory by room type</h2>
+          </div>
+          <i data-lucide="chart-pie" class="h-5 w-5 text-indigo-600"></i>
+        </header>
+        <div class="mt-4 flex flex-col sm:flex-row items-center gap-6">
+          <div class="relative grid h-32 w-32 shrink-0 place-items-center rounded-full" style="background: {{ category_gradient }}">
+            <span class="grid h-20 w-20 place-items-center rounded-full bg-white text-center shadow-inner">
+              <span>
+                <strong class="block text-xl font-bold text-gray-900">{{ total_rooms }}</strong>
+                <small class="block text-[11px] text-gray-500">rooms</small>
+              </span>
+            </span>
+          </div>
+          <ul class="w-full space-y-2.5 text-sm">
             {% for category in room_categories %}
-              <li><i style="background: {{ category.color }}"></i><span>{{ category.room_category }}</span><strong>{{ category.room_count }}</strong></li>
+              <li class="flex items-center justify-between gap-3">
+                <span class="flex items-center gap-2.5 text-gray-700 truncate">
+                  <i class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: {{ category.color }}"></i>
+                  <span class="truncate">{{ category.room_category }}</span>
+                </span>
+                <strong class="font-semibold text-gray-900 whitespace-nowrap">{{ category.room_count }}</strong>
+              </li>
             {% empty %}
-              <li class="rooms-no-category">No room categories yet.</li>
+              <li class="text-sm text-gray-500">No room categories yet.</li>
             {% endfor %}
           </ul>
         </div>
       </section>
 
-      <section class="rooms-availability-board">
-        <header>
-          <span><small>FRONT-DESK AVAILABILITY BOARD</small><strong>Room release overview</strong><em>Current stored status for quick reference</em></span>
-          <span class="rooms-board-legend"><i></i> Available <i></i> Unavailable</span>
+      <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-5">
+        <header class="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Front-desk board</p>
+            <h2 class="mt-0.5 text-base font-semibold text-gray-900">Room release overview</h2>
+          </div>
+          <a href="#rooms-table-body" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 whitespace-nowrap">Manage inventory &rarr;</a>
         </header>
-        <div class="rooms-board-cards">
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {% for room in availability_board %}
-            <article class="{% if room.current_status_key == 'available' %}is-available{% else %}is-unavailable{% endif %}">
-              <i></i><strong>{{ room.room_number }}</strong><small>{{ room.room_category }}</small>
-              <span>{{ room.current_status }}</span>
-              <b>KES {{ room.price|floatformat:0 }}</b>
+            <article class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 {% if room.current_status_key == 'available' %}border-l-4 border-l-emerald-500 bg-emerald-50/30{% else %}border-l-4 border-l-amber-500 bg-amber-50/30{% endif %}">
+              <div class="min-w-0">
+                <strong class="block text-sm font-bold text-gray-900">Room {{ room.room_number }}</strong>
+                <small class="block truncate text-xs text-gray-500">{{ room.room_category }}</small>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="block text-xs font-semibold {% if room.current_status_key == 'available' %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ room.current_status }}</span>
+                <b class="block text-xs font-medium text-gray-600">KES {{ room.price|floatformat:0 }}</b>
+              </div>
             </article>
           {% empty %}
-            <p class="rooms-no-category">Add a room to start the availability board.</p>
+            <p class="text-sm text-gray-500 sm:col-span-2">Add a room to start the availability board.</p>
           {% endfor %}
         </div>
-        <a href="#rooms-table-body">Manage room inventory <i data-lucide="arrow-right"></i></a>
       </section>
     </div>
   </div>
 
-
-
-
-  <!-- ADD ROOM DIALOG FORM -->
+  <!-- ADD / EDIT ROOM DIALOG FORM -->
   <dialog class="portal-dialog" id="room-modal" aria-labelledby="room-modal-title">
-    <form class="modal-form" method="post" enctype="multipart/form-data">
+    <form class="flex flex-col" method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="action" value="create_room">
       <input type="hidden" name="room_id">
-      <header class="modal-header">
-        <div><h2 id="room-modal-title">Add a room</h2><p>Set the room number, category and nightly rate.</p></div>
-        <button class="icon-button" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x"></i></button>
+      <header class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
+        <div>
+          <h2 id="room-modal-title" class="text-lg font-bold text-gray-900">Add a room</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Set the room number, category and nightly rate.</p>
+        </div>
+        <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x" class="h-4 w-4"></i></button>
       </header>
-      <div class="modal-body">
-        <div class="modal-fields">
-          <label class="modal-field">Room number or code<input type="text" name="room_number" maxlength="12" placeholder="e.g. 101 or A101" required></label>
-          <label class="modal-field">Room category<input name="room_category" maxlength="50" required></label>
-          <label class="modal-field full">Nightly rate (KES)<input type="number" name="price" min="0.01" step="0.01" required></label>
-          <label class="modal-field full">Room status
-            <select name="status" required>
+      <div class="space-y-4 px-6 py-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="block text-xs font-semibold text-gray-700">Room number or code
+            <input type="text" name="room_number" maxlength="12" placeholder="e.g. 101 or A101" required class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+          </label>
+          <label class="block text-xs font-semibold text-gray-700">Room category
+            <input name="room_category" maxlength="50" required class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+          </label>
+          <label class="block text-xs font-semibold text-gray-700 sm:col-span-2">Nightly rate (KES)
+            <input type="number" name="price" min="0.01" step="0.01" required class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
+          </label>
+          <label class="block text-xs font-semibold text-gray-700 sm:col-span-2">Room status
+            <select name="status" required class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
               <option value="Available" selected>Available</option>
               <option value="Occupied">Occupied</option>
               <option value="Unavailable">Unavailable (needs cleaning / out of service)</option>
             </select>
           </label>
-          <label class="modal-field full">Room photos
-            <input type="file" name="room_images" accept="image/*" multiple>
-            <small>Select six or more photos to build the room gallery. New photos are added to the existing gallery.</small>
+          <label class="block text-xs font-semibold text-gray-700 sm:col-span-2">Room photos
+            <input type="file" name="room_images" accept="image/*" multiple class="mt-1.5 block w-full rounded-lg border border-gray-300 px-3 py-2 text-xs text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700">
+            <small class="mt-1 block text-[11px] font-normal text-gray-500">Select six or more photos to build the room gallery. New photos are added to the existing gallery.</small>
           </label>
         </div>
       </div>
-      <footer class="modal-actions">
-        <button class="dashboard-button secondary" type="button" data-modal-close>Cancel</button>
-        <button class="dashboard-button" type="submit">Save room</button>
+      <footer class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <button class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer" type="button" data-modal-close>Cancel</button>
+        <button class="rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3e164a] cursor-pointer" type="submit">Save room</button>
       </footer>
     </form>
   </dialog>
 
   <dialog class="portal-dialog" id="bulk-availability-modal" aria-labelledby="bulk-availability-title">
-    <form class="modal-form" method="post" id="bulk-availability-form">
+    <form class="flex flex-col" method="post" id="bulk-availability-form">
       {% csrf_token %}
       <input type="hidden" name="action" value="bulk_status">
-      <header class="modal-header">
-        <div><h2 id="bulk-availability-title">Update selected rooms</h2><p id="bulk-room-selection-count">Apply one operational status to the selected rooms.</p></div>
-        <button class="icon-button" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x"></i></button>
+      <header class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
+        <div>
+          <h2 id="bulk-availability-title" class="text-lg font-bold text-gray-900">Update selected rooms</h2>
+          <p id="bulk-room-selection-count" class="mt-0.5 text-xs text-gray-500">Apply one operational status to the selected rooms.</p>
+        </div>
+        <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x" class="h-4 w-4"></i></button>
       </header>
-      <div class="modal-body">
-        <label class="modal-field">Set status
-          <select name="bulk_status" required>
+      <div class="px-6 py-5">
+        <label class="block text-xs font-semibold text-gray-700">Set status
+          <select name="bulk_status" required class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none">
             <option value="Available">Available</option>
             <option value="Occupied">Occupied</option>
             <option value="Unavailable">Unavailable</option>
           </select>
         </label>
       </div>
-      <footer class="modal-actions">
-        <button class="dashboard-button secondary" type="button" data-modal-close>Cancel</button>
-        <button class="dashboard-button" type="submit">Update selected rooms</button>
+      <footer class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <button class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer" type="button" data-modal-close>Cancel</button>
+        <button class="rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3e164a] cursor-pointer" type="submit">Update selected rooms</button>
       </footer>
     </form>
   </dialog>
 
   <dialog class="portal-dialog" id="delete-room-modal" aria-labelledby="delete-room-title">
-    <form class="modal-form" method="post">
+    <form class="flex flex-col" method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="delete_room">
       <input type="hidden" name="room_id">
-      <header class="modal-header">
-        <div><h2 id="delete-room-title">Remove room?</h2><p id="delete-room-copy">This cannot be undone.</p></div>
-        <button class="icon-button" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x"></i></button>
+      <header class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
+        <div>
+          <h2 id="delete-room-title" class="text-lg font-bold text-gray-900">Remove room?</h2>
+          <p id="delete-room-copy" class="mt-0.5 text-xs text-gray-500">This cannot be undone.</p>
+        </div>
+        <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer" type="button" aria-label="Close dialog" data-modal-close><i data-lucide="x" class="h-4 w-4"></i></button>
       </header>
-      <footer class="modal-actions">
-        <button class="dashboard-button secondary" type="button" data-modal-close>Keep room</button>
-        <button class="dashboard-button danger" type="submit">Remove room</button>
+      <footer class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <button class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer" type="button" data-modal-close>Keep room</button>
+        <button class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer" type="submit">Remove room</button>
       </footer>
     </form>
   </dialog>

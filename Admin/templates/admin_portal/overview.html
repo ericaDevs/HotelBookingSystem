@@ -3,143 +3,149 @@
 
 {% block title %}Operational overview{% endblock %}
 {% block dashboard_content %}
-  <div class="space-y-7">
-    <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-      <div>
-        <p class="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-800"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Intercounty Gardens · Operations desk</p>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Operational overview</h1>
-        <p class="mt-2 text-sm text-slate-500">A live snapshot of today's guest movement, room inventory, and revenue.</p>
+  <div class="space-y-6">
+    <!-- Tier 1: Top Page Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Intercounty Gardens · Operations desk</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Operational overview</h1>
+        <p class="mt-1 text-sm text-gray-500">A live snapshot of today's guest movement, room occupancy, and revenue.</p>
       </div>
-      <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-violet-800" href="{% url 'admin_portal:revenue' %}"><i data-lucide="chart-no-axes-combined" class="h-4 w-4"></i> View revenue</a>
-    </div>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <span class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 shadow-sm whitespace-nowrap">
+          <i data-lucide="calendar-days" class="h-4 w-4 text-indigo-600"></i>
+          {{ today|date:"D, d M Y" }}
+        </span>
+        <a class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3e164a] whitespace-nowrap" href="{% url 'admin_portal:revenue' %}">
+          <i data-lucide="chart-no-axes-combined" class="h-4 w-4"></i>
+          View revenue
+        </a>
+      </div>
+    </header>
 
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Hotel performance summary">
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">In-house guests</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-800"><i data-lucide="users-round" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ in_house_guests }}</strong>
-        <span class="mt-2 flex items-center gap-1.5 text-xs font-medium text-slate-500"><i data-lucide="circle-check" class="h-3.5 w-3.5 text-emerald-600"></i> Active registered stays</span>
+    <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Hotel performance summary">
+      <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">In-house guests</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ in_house_guests }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="users-round" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Today's arrivals</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-700"><i data-lucide="log-in" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ today_arrivals }}</strong>
-        <span class="mt-2 block text-xs font-medium text-slate-500">{{ today_arrivals }} scheduled check-in{{ today_arrivals|pluralize }}</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-emerald-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Room occupancy</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ occupancy_percent }}%</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="bed-double" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Today's departures</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700"><i data-lucide="log-out" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ today_departures }}</strong>
-        <span class="mt-2 block text-xs font-medium text-slate-500">{{ today_departures }} scheduled check-out{{ today_departures|pluralize }}</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Today's arrivals</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ today_arrivals }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i data-lucide="log-in" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Room occupancy</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><i data-lucide="bed-double" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ occupancy_percent }}<small class="ml-0.5 text-lg font-bold">%</small></strong>
-        <span class="mt-2 block text-xs font-medium text-slate-500">{{ occupied_rooms }} / {{ room_count }} rooms occupied</span>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-emerald-500" style="width: {{ occupancy_percent }}%"></span></div>
-      </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 xl:col-span-1">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Today's revenue</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-rose-700"><i data-lucide="banknote" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-2xl font-extrabold tracking-tight text-slate-950">KES {{ today_revenue|floatformat:0 }}</strong>
-        <span class="mt-2 block text-xs font-medium text-slate-500">Room and dining total</span>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-amber-500 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Today's revenue</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ today_revenue|floatformat:0 }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="banknote" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
     </section>
 
-    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)]">
-      <div class="space-y-5">
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" id="reservations">
-          <header class="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
-            <div><h2 class="text-base font-bold text-slate-900">Recent reservations</h2><p class="mt-1 text-xs text-slate-500">Latest guest stays and their current status</p></div>
-            <a class="inline-flex items-center gap-1.5 text-sm font-bold text-violet-800 hover:text-violet-950" href="{% url 'admin_portal:reservations' %}">All reservations <i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
-          </header>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-sm">
-              <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th class="px-5 py-3.5">Record</th><th class="px-5 py-3.5">Guest</th><th class="px-5 py-3.5">Stay dates</th><th class="px-5 py-3.5">Room</th><th class="px-5 py-3.5">Status</th><th class="px-5 py-3.5"><span class="sr-only">Actions</span></th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                {% for reservation in recent_reservations %}
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="whitespace-nowrap px-5 py-4 font-semibold text-slate-500">#RES-{{ reservation.pk }}</td>
-                    <td class="px-5 py-4"><strong class="block font-bold text-slate-900">{{ reservation.full_name }}</strong><span class="mt-0.5 block text-xs text-slate-500">{{ reservation.phone_number }}</span></td>
-                    <td class="whitespace-nowrap px-5 py-4"><span class="block text-slate-700">{{ reservation.check_in_date|date:"M d, Y" }}</span><span class="mt-0.5 block text-xs text-slate-500">to {{ reservation.check_out_date|date:"M d, Y" }}</span></td>
-                    <td class="px-5 py-4">{% if reservation.room %}<strong class="block font-semibold text-slate-800">Room {{ reservation.room.room_number }}</strong><span class="mt-0.5 block text-xs text-slate-500">{{ reservation.room.room_category }}</span>{% else %}<span class="text-slate-400">Unassigned</span>{% endif %}</td>
-                    <td class="px-5 py-4">
-                      {% if reservation.check_out_date <= today %}
-                        <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Checked out</span>
-                      {% elif reservation.check_in_date <= today %}
-                        <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">In house</span>
-                      {% else %}
-                        <span class="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700">Upcoming</span>
-                      {% endif %}
-                    </td>
-                    <td class="px-5 py-4 text-right"><a class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-violet-50 hover:text-violet-800" href="{% url 'admin_portal:reservations' %}" aria-label="Manage reservation {{ reservation.pk }}"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></a></td>
-                  </tr>
-                {% empty %}
-                  <tr><td class="px-5 py-10 text-center text-sm text-slate-500" colspan="6">No reservations have been recorded yet.</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-          <footer class="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6"><span>Showing {{ recent_reservations|length }} recent record{{ recent_reservations|length|pluralize }}</span><a class="font-bold text-violet-800 hover:text-violet-950" href="{% url 'admin_portal:reservations' %}">Manage reservation desk →</a></footer>
-        </section>
+    <!-- Tier 3: Display Table Section -->
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden" id="reservations">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 px-5 py-4">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Recent reservations</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Latest guest stays and their current check-in status</p>
+        </div>
+        <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900 whitespace-nowrap" href="{% url 'admin_portal:reservations' %}">
+          All reservations <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </a>
+      </header>
 
-        <section class="relative min-h-56 overflow-hidden rounded-2xl bg-slate-900 shadow-sm">
-          <img class="absolute inset-0 h-full w-full object-cover opacity-45" src="{% static 'images/hero one.webp' %}" alt="">
-          <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/60 to-transparent"></div>
-          <div class="relative max-w-lg p-6 text-white sm:p-8">
-            <span class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-200"><i data-lucide="sparkles" class="h-4 w-4"></i> Intercounty Gardens</span>
-            <h2 class="mt-3 text-2xl font-extrabold tracking-tight">Hospitality rooted in Kitui</h2>
-            <p class="mt-2 max-w-md text-sm leading-6 text-white/80">A welcoming stay, thoughtful service, and a peaceful garden setting for every guest.</p>
-            <a class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white hover:text-violet-200" href="{% url 'home' %}">Explore the hotel <i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
-          </div>
-        </section>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <tr>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Record</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Guest</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay dates</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Room</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Status</th>
+              <th scope="col" class="px-5 py-3 text-right whitespace-nowrap"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            {% for reservation in recent_reservations %}
+              <tr class="transition-colors hover:bg-gray-50">
+                <td class="px-5 py-3.5 font-medium text-gray-500 whitespace-nowrap">#RES-{{ reservation.pk }}</td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="font-semibold text-gray-900">{{ reservation.full_name }}</div>
+                  <div class="text-xs text-gray-500">{{ reservation.phone_number }}</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="text-gray-700">{{ reservation.check_in_date|date:"M d, Y" }}</div>
+                  <div class="text-xs text-gray-500">to {{ reservation.check_out_date|date:"M d, Y" }}</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if reservation.room %}
+                    <div class="font-medium text-gray-900">Room {{ reservation.room.room_number }}</div>
+                    <div class="text-xs text-gray-500">{{ reservation.room.room_category }}</div>
+                  {% else %}
+                    <span class="text-xs text-gray-400">Unassigned</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if reservation.check_out_date <= today %}
+                    <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">Checked out</span>
+                  {% elif reservation.check_in_date <= today %}
+                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">In house</span>
+                  {% else %}
+                    <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">Upcoming</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <a class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-indigo-700" href="{% url 'admin_portal:reservations' %}" aria-label="Manage reservation {{ reservation.pk }}">
+                    <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="6">No reservations have been recorded yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
 
-      <aside class="space-y-5">
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" id="rooms">
-          <header class="flex items-start justify-between gap-3"><div><h2 class="font-bold text-slate-900">Room inventory</h2><p class="mt-1 text-xs text-slate-500">{{ room_count }} rooms total</p></div><a class="rounded-lg px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-50" href="{% url 'admin_portal:rooms' %}">Manage</a></header>
-          <div class="mt-5 grid grid-cols-2 gap-3">
-            <div class="rounded-xl bg-emerald-50 p-3.5"><span class="block text-xs font-semibold text-emerald-800">Available</span><strong class="mt-1 block text-2xl font-extrabold text-emerald-950">{{ available_rooms }}</strong><small class="mt-1 block text-[11px] text-emerald-800/70">Ready for guests</small></div>
-            <div class="rounded-xl bg-violet-50 p-3.5"><span class="block text-xs font-semibold text-violet-800">Occupied</span><strong class="mt-1 block text-2xl font-extrabold text-violet-950">{{ occupied_rooms }}</strong><small class="mt-1 block text-[11px] text-violet-800/70">Current in-house stays</small></div>
-          </div>
-          <div class="mt-5 space-y-4">
-            {% for category in room_categories %}
-              <div>
-                <div class="mb-1.5 flex items-center justify-between gap-3 text-xs"><strong class="truncate font-semibold text-slate-700">{{ category.room_category }}</strong><span class="shrink-0 text-slate-500">{{ category.occupied }} / {{ category.total }} occupied</span></div>
-                <div class="h-1.5 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-violet-600" style="width: {{ category.occupancy_percent }}%"></span></div>
-              </div>
-            {% empty %}
-              <p class="py-2 text-sm text-slate-500">No rooms have been added.</p>
-            {% endfor %}
-          </div>
-          <a class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-bold text-violet-800 hover:text-violet-950" href="{% url 'admin_portal:rooms' %}">Manage room inventory <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
-        </section>
-
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <header class="flex items-start justify-between"><div><h2 class="font-bold text-slate-900">Recent payments</h2><p class="mt-1 text-xs text-slate-500">Latest guest transactions</p></div><span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">Today</span></header>
-          <div class="mt-4 divide-y divide-slate-100">
-            {% for payment in recent_payments %}
-              <article class="flex items-center justify-between gap-3 py-3 first:pt-1">
-                <div class="min-w-0"><strong class="block truncate text-sm font-semibold text-slate-800">{{ payment.guest.full_name }}</strong><span class="mt-1 block truncate text-xs text-slate-500">{{ payment.payment_method }} · {{ payment.get_category_display }}</span></div>
-                <div class="shrink-0 text-right"><strong class="block text-sm font-bold text-slate-900">KES {{ payment.amount|floatformat:0 }}</strong><span class="mt-1 block text-xs text-slate-500">{{ payment.payment_date|date:"h:i A" }}</span></div>
-              </article>
-            {% empty %}
-              <p class="py-5 text-sm text-slate-500">No payments have been recorded today.</p>
-            {% endfor %}
-          </div>
-          <a class="mt-2 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-bold text-violet-800 hover:text-violet-950" href="{% url 'admin_portal:revenue' %}">View revenue records <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
-        </section>
-
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" id="team">
-          <header class="flex items-center justify-between gap-3"><div><h2 class="font-bold text-slate-900">Team directory</h2><p class="mt-1 text-xs text-slate-500">{{ staff_members|length }} staff profiles</p></div><a class="text-xs font-bold text-violet-800 hover:text-violet-950" href="{% url 'admin_portal:staff' %}">View all</a></header>
-          <div class="mt-4 space-y-3">
-            {% for member in staff_members %}
-              <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-900">{{ member.fullname|slice:":1"|upper }}</span>
-                <span class="min-w-0"><strong class="block truncate text-sm font-semibold text-slate-800">{{ member.fullname }}</strong><small class="mt-0.5 block truncate text-xs text-slate-500">{{ member.role }}</small></span>
-              </div>
-            {% empty %}
-              <p class="py-2 text-sm text-slate-500">No staff profiles have been added.</p>
-            {% endfor %}
-          </div>
-        </section>
-      </aside>
-    </div>
+      <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-xs text-gray-500">
+        <span>Showing {{ recent_reservations|length }} recent record{{ recent_reservations|length|pluralize }}</span>
+        <a class="font-semibold text-indigo-700 hover:text-indigo-900" href="{% url 'admin_portal:reservations' %}">Manage reservation desk &rarr;</a>
+      </footer>
+    </section>
   </div>
 {% endblock %}

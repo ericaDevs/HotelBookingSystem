@@ -3,105 +3,148 @@
 
 {% block title %}Staff overview{% endblock %}
 {% block dashboard_content %}
-  <div class="space-y-7">
-    <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-      <div>
-        <p class="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-800"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Staff duty desk <span class="text-slate-300">·</span> {{ today|date:"l, d F Y" }}</p>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Good day, {{ staff_name|truncatewords:1 }}</h1>
-        <p class="mt-2 text-sm text-slate-500">Your front desk snapshot for arrivals, departures, and room availability.</p>
+  <div class="space-y-6">
+    <!-- Tier 1: Top Page Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Staff duty desk · {{ today|date:"l, d F Y" }}</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Good day, {{ staff_name|truncatewords:1 }}</h1>
+        <p class="mt-1 text-sm text-gray-500">Your front desk snapshot for arrivals, departures, and room availability.</p>
       </div>
-      <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800"><i data-lucide="concierge-bell" class="h-4 w-4"></i> Guest services</span>
-    </div>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 whitespace-nowrap">
+          <i data-lucide="concierge-bell" class="h-4 w-4"></i>
+          Guest services
+        </span>
+        <a class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#4c1d5b] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3e164a] whitespace-nowrap" href="{% url 'staff:reservations' %}">
+          <i data-lucide="calendar-check" class="h-4 w-4"></i>
+          Reservations
+        </a>
+      </div>
+    </header>
 
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Today's staff overview">
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Today's arrivals</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-700"><i data-lucide="log-in" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ arrivals_today }}</strong>
-        <small class="mt-2 block text-xs text-slate-500">Guest check-ins scheduled</small>
+    <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Today's staff overview">
+      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Today's arrivals</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ arrivals_today }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i data-lucide="log-in" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Today's departures</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700"><i data-lucide="log-out" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ departures_today }}</strong>
-        <small class="mt-2 block text-xs text-slate-500">Guest check-outs scheduled</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-amber-500 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Today's departures</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ departures_today }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i data-lucide="log-out" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Currently in-house</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-800"><i data-lucide="bed-double" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ in_house }}</strong>
-        <small class="mt-2 block text-xs text-slate-500">Stays active today</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Currently in-house</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ in_house }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i data-lucide="bed-double" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-500">Rooms available</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><i data-lucide="door-open" class="h-5 w-5"></i></span></div>
-        <strong class="mt-4 block text-3xl font-extrabold tracking-tight text-slate-950">{{ available_rooms }}</strong>
-        <small class="mt-2 block text-xs text-slate-500">{{ room_count }} room{{ room_count|pluralize }} in inventory</small>
+
+      <article class="bg-white border border-gray-200 border-l-4 border-l-emerald-600 rounded-lg shadow-sm">
+        <div class="flex items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-gray-500 truncate">Rooms available</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">{{ available_rooms }}</p>
+          </div>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i data-lucide="door-open" class="h-5 w-5"></i>
+          </span>
+        </div>
       </article>
     </section>
 
-    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.75fr)]">
-      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <header class="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
-          <div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-800">Front desk</p><h2 class="mt-1 text-base font-bold text-slate-900">Today's guest movement</h2><p class="mt-1 text-xs text-slate-500">Scheduled check-ins and check-outs</p></div>
-          <a class="inline-flex items-center gap-1.5 text-sm font-bold text-violet-800 hover:text-violet-950" href="{% url 'staff:reservations' %}">All reservations <i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
-        </header>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[680px] text-left text-sm">
-            <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th class="px-5 py-3.5">Movement</th><th class="px-5 py-3.5">Guest</th><th class="px-5 py-3.5">Stay</th><th class="px-5 py-3.5">Room</th><th class="px-5 py-3.5">Status</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              {% for row in schedule_rows %}
-                {% with guest=row.guest %}
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="px-5 py-4"><span class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-bold {% if row.movement_key == 'arrival' %}bg-sky-50 text-sky-700{% else %}bg-amber-50 text-amber-800{% endif %}"><i data-lucide="{% if row.movement_key == 'arrival' %}log-in{% else %}log-out{% endif %}" class="h-3.5 w-3.5"></i>{{ row.movement }}</span></td>
-                    <td class="px-5 py-4"><span class="flex items-center gap-2.5"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-900">{{ guest.full_name|slice:":1"|upper }}</span><span><strong class="block font-semibold text-slate-900">{{ guest.full_name }}</strong><small class="mt-0.5 block text-xs text-slate-500">#RES-{{ guest.pk }}</small></span></span></td>
-                    <td class="whitespace-nowrap px-5 py-4"><strong class="font-semibold text-slate-700">{{ guest.check_in_date|date:"M d" }} – {{ guest.check_out_date|date:"M d" }}</strong></td>
-                    <td class="px-5 py-4">{% if guest.room %}<strong class="block font-semibold text-slate-800">Room {{ guest.room.room_number }}</strong><small class="mt-0.5 block text-xs text-slate-500">{{ guest.room.room_category }}</small>{% else %}<span class="text-xs font-medium text-slate-400">Not assigned</span>{% endif %}</td>
-                    <td class="px-5 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {% if guest.check_out_date <= today %}bg-slate-100 text-slate-600{% elif guest.check_in_date <= today %}bg-emerald-50 text-emerald-700{% else %}bg-sky-50 text-sky-700{% endif %}">{% if guest.check_out_date <= today %}Checked out{% elif guest.check_in_date <= today %}In house{% else %}Upcoming{% endif %}</span></td>
-                  </tr>
-                {% endwith %}
-              {% empty %}
-                <tr><td class="px-5 py-10 text-center text-sm text-slate-500" colspan="5">No arrivals or departures are scheduled for today.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
+    <!-- Tier 3: Display Table Section -->
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 px-5 py-4">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Today's guest movement</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Scheduled check-ins and check-outs</p>
         </div>
-        <footer class="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6"><span>{{ upcoming_reservations }} upcoming reservation{{ upcoming_reservations|pluralize }}</span><a class="font-bold text-violet-800 hover:text-violet-950" href="{% url 'staff:reservations' %}">Open reservation desk →</a></footer>
-      </section>
+        <a class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900 whitespace-nowrap" href="{% url 'staff:reservations' %}">
+          All reservations <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </a>
+      </header>
 
-      <div class="space-y-5">
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <header class="flex items-start justify-between gap-3"><div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-800">Room status</p><h2 class="mt-1 font-bold text-slate-900">Availability at a glance</h2><p class="mt-1 text-xs text-slate-500">Based on active stays and saved status</p></div><a class="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-violet-50 hover:text-violet-800" href="{% url 'staff:rooms' %}" aria-label="View all rooms"><i data-lucide="arrow-up-right" class="h-4 w-4"></i></a></header>
-          <div class="mt-5 space-y-3">
-            <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3"><span class="flex items-center gap-2 text-sm font-semibold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Available</span><strong class="text-lg font-extrabold text-emerald-950">{{ available_rooms }}</strong></div>
-            <div class="flex items-center justify-between rounded-xl bg-violet-50 px-3.5 py-3"><span class="flex items-center gap-2 text-sm font-semibold text-violet-800"><span class="h-2 w-2 rounded-full bg-violet-600"></span>Occupied</span><strong class="text-lg font-extrabold text-violet-950">{{ occupied_rooms }}</strong></div>
-            <div class="flex items-center justify-between rounded-xl bg-slate-100 px-3.5 py-3"><span class="flex items-center gap-2 text-sm font-semibold text-slate-600"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Unavailable</span><strong class="text-lg font-extrabold text-slate-800">{{ unavailable_rooms }}</strong></div>
-          </div>
-          <div class="mt-5 border-t border-slate-100 pt-4">
-            <p class="mb-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Inventory by category</p>
-            <div class="space-y-2.5">
-              {% for category in room_categories %}
-                <div class="flex items-center justify-between gap-3 text-sm"><span class="truncate text-slate-600">{{ category.name }}</span><strong class="text-slate-900">{{ category.count }}</strong></div>
-              {% empty %}
-                <p class="text-sm text-slate-500">No rooms have been added to the inventory.</p>
-              {% endfor %}
-            </div>
-          </div>
-        </section>
-
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-800">Quick links</p><h2 class="mt-1 font-bold text-slate-900">Guest service modules</h2>
-          <div class="mt-4 space-y-2">
-            <a class="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-violet-200 hover:bg-violet-50/60" href="{% url 'staff:contacts' %}"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-800"><i data-lucide="contact-round" class="h-5 w-5"></i></span><span class="min-w-0 flex-1"><strong class="block text-sm font-semibold text-slate-800">Customer inquiries</strong><small class="mt-0.5 block text-xs text-slate-500">Review contact form messages</small></span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-400 group-hover:text-violet-800"></i></a>
-            <a class="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-violet-200 hover:bg-violet-50/60" href="{% url 'staff:rooms' %}"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800"><i data-lucide="bed-double" class="h-5 w-5"></i></span><span class="min-w-0 flex-1"><strong class="block text-sm font-semibold text-slate-800">Room availability</strong><small class="mt-0.5 block text-xs text-slate-500">Review the room board</small></span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-400 group-hover:text-violet-800"></i></a>
-          </div>
-        </section>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <tr>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Movement</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Guest</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Room</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            {% for row in schedule_rows %}
+              {% with guest=row.guest %}
+                <tr class="transition-colors hover:bg-gray-50">
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium {% if row.movement_key == 'arrival' %}bg-sky-50 text-sky-700{% else %}bg-amber-50 text-amber-800{% endif %}">
+                      <i data-lucide="{% if row.movement_key == 'arrival' %}log-in{% else %}log-out{% endif %}" class="h-3.5 w-3.5"></i>
+                      {{ row.movement }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <div class="flex items-center gap-2.5">
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">{{ guest.full_name|slice:":1"|upper }}</span>
+                      <div>
+                        <div class="font-semibold text-gray-900">{{ guest.full_name }}</div>
+                        <div class="text-xs text-gray-500">#RES-{{ guest.pk }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5 font-medium text-gray-700 whitespace-nowrap">{{ guest.check_in_date|date:"M d" }} – {{ guest.check_out_date|date:"M d" }}</td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    {% if guest.room %}
+                      <div class="font-medium text-gray-900">Room {{ guest.room.room_number }}</div>
+                      <div class="text-xs text-gray-500">{{ guest.room.room_category }}</div>
+                    {% else %}
+                      <span class="text-xs text-gray-400">Not assigned</span>
+                    {% endif %}
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {% if guest.check_out_date <= today %}bg-gray-100 text-gray-700{% elif guest.check_in_date <= today %}bg-emerald-50 text-emerald-700{% else %}bg-sky-50 text-sky-700{% endif %}">
+                      {% if guest.check_out_date <= today %}Checked out{% elif guest.check_in_date <= today %}In house{% else %}Upcoming{% endif %}
+                    </span>
+                  </td>
+                </tr>
+              {% endwith %}
+            {% empty %}
+              <tr>
+                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="5">No arrivals or departures are scheduled for today.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-    </div>
 
-    <section class="relative overflow-hidden rounded-2xl bg-slate-900 shadow-sm" id="front-desk-guide">
-      <img class="absolute inset-0 h-full w-full object-cover opacity-40" src="{% static 'images/hero one.webp' %}" alt="">
-      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/65 to-transparent"></div>
-      <div class="relative flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div class="max-w-2xl"><span class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-200"><i data-lucide="sparkles" class="h-4 w-4"></i> Front desk reference</span><h2 class="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">Guest information, in one place</h2><p class="mt-2 text-sm leading-6 text-white/80">Use the reservation, contact, and room modules to review current records. Stay statuses follow saved check-in and check-out dates.</p></div>
-        <a class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-violet-100" href="{% url 'staff:contacts' %}">Open contacts <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
-      </div>
+      <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-xs text-gray-500">
+        <span>{{ upcoming_reservations }} upcoming reservation{{ upcoming_reservations|pluralize }}</span>
+        <a class="font-semibold text-indigo-700 hover:text-indigo-900" href="{% url 'staff:reservations' %}">Open reservation desk &rarr;</a>
+      </footer>
     </section>
   </div>
 {% endblock %}

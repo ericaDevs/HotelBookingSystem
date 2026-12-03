@@ -1362,6 +1362,70 @@
     font-size: 11px;
     line-height: 1.7;
   }
+
+  dialog.portal-dialog {
+    margin: auto;
+    width: min(600px, calc(100vw - 28px));
+    max-width: none;
+    max-height: min(860px, calc(100dvh - 28px));
+    overflow: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0;
+    background: #fff;
+    color: #111827;
+    box-shadow: 0 24px 60px rgb(15 23 42 / 22%);
+  }
+
+  dialog.portal-dialog::backdrop {
+    background: rgb(15 23 42 / 50%);
+    backdrop-filter: blur(2px);
+  }
+
+  .portal-message.error {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  .portal-tab.active {
+    border-color: #4c1d5b;
+    background: #4c1d5b;
+    color: #fff;
+  }
+
+  .portal-pagination button {
+    display: inline-flex;
+    min-width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 0 10px;
+    background: #fff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .portal-pagination button:hover:not(:disabled) {
+    background: #f9fafb;
+    border-color: #d1d5db;
+  }
+
+  .portal-pagination button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .portal-pagination button.active {
+    border-color: #4c1d5b;
+    background: #4c1d5b;
+    color: #fff;
+  }
 }
 
 @media (max-width: 900px) {
