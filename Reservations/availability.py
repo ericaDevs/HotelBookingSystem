@@ -7,7 +7,7 @@ def has_room_conflict(room, check_in_date, check_out_date, exclude_guest_id=None
         room=room,
         check_in_date__lt=check_out_date,
         check_out_date__gt=check_in_date,
-    )
+    ).exclude(booking_status=Guests.BookingStatus.CANCELLED)
     if exclude_guest_id is not None:
         reservations = reservations.exclude(pk=exclude_guest_id)
     return reservations.exists()
@@ -20,6 +20,8 @@ def add_current_availability(rooms, today):
             room_id__in=[room.pk for room in rooms],
             check_in_date__lte=today,
             check_out_date__gt=today,
+        ).exclude(
+            booking_status=Guests.BookingStatus.CANCELLED
         ).values_list("room_id", flat=True)
     )
 

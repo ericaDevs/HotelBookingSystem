@@ -20,7 +20,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Local development settings
 DEBUG = True
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if host.strip()
+]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 
 # Hidden prefixes for admin and staff URLs
@@ -157,4 +166,5 @@ STORAGES = {
 PAYHERO_API_USERNAME = os.environ.get("PAYHERO_API_USERNAME")
 PAYHERO_API_PASSWORD = os.environ.get("PAYHERO_API_PASSWORD")
 PAYHERO_CHANNEL_ID = int(os.environ.get("PAYHERO_CHANNEL_ID", 0))
-PAYHERO_CALLBACK_URL = os.environ.get("PAYHERO_CALLBACK_URL")  # e.g., https://yourdomain.com/payments/callback/
+PAYHERO_CALLBACK_URL = os.environ.get("PAYHERO_CALLBACK_URL")
+PAYHERO_CALLBACK_TOKEN = os.environ.get("PAYHERO_CALLBACK_TOKEN")

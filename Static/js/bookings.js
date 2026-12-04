@@ -19,7 +19,7 @@
     checkOutDate.min = checkInDate.value || checkInDate.min;
   });
 
-  function showFeedback(message, isError) {
+  function showFeedback(message, isError, persistent) {
     window.clearTimeout(feedbackTimer);
     feedback.textContent = message;
     feedback.classList.remove(
@@ -32,7 +32,9 @@
     feedback.classList.add(isError ? "bg-secondary-fixed" : "bg-tertiary-fixed");
     feedback.classList.add(isError ? "text-on-secondary-fixed" : "text-on-tertiary-fixed");
     feedback.setAttribute("role", isError ? "alert" : "status");
-    feedbackTimer = window.setTimeout(() => feedback.classList.add("hidden"), 6000);
+    if (!persistent) {
+      feedbackTimer = window.setTimeout(() => feedback.classList.add("hidden"), 6000);
+    }
   }
 
   function clearFeedback() {
@@ -88,10 +90,7 @@
 
   if (mpesaPhone && guestPhone) {
     guestPhone.addEventListener("input", () => {
-      mpesaPhone.value = guestPhone.value;
-    });
-    mpesaPhone.addEventListener("input", () => {
-      guestPhone.value = mpesaPhone.value;
+      if (!mpesaPhone.value) mpesaPhone.value = guestPhone.value;
     });
   }
 
@@ -107,6 +106,7 @@
       Id_no: form.elements.namedItem("Id_no").value.trim(),
       email: form.elements.namedItem("email").value.trim().toLowerCase(),
       phone_number: form.elements.namedItem("phone_number").value.replace(/[\s()-]/g, ""),
+      mpesa_phone_number: mpesaPhone?.value.trim() || form.elements.namedItem("phone_number").value.replace(/[\s()-]/g, ""),
       county_of_origin: form.elements.namedItem("county_of_origin").value.trim().replace(/\s+/g, " "),
       country: form.elements.namedItem("country").value.trim().replace(/\s+/g, " "),
       check_in_date: form.elements.namedItem("check_in_date").value,
@@ -128,6 +128,14 @@
     }
     if (!/^\+?\d{7,15}$/.test(data.phone_number)) {
       return { field: "phone_number", message: "Enter a valid phone number using 7 to 15 digits." };
+    }
+    if (
+      data.payment_method === "M-Pesa" &&
+      !/^(?:\+?254[17]\d{8}|0[17]\d{8}|[17]\d{8})$/.test(
+        data.mpesa_phone_number.replace(/[\s()-]/g, ""),
+      )
+    ) {
+      return { field: "mpesa_phone_number", message: "Enter a valid Kenyan M-Pesa number." };
     }
     if (!data.Id_no || data.Id_no.length > 12) {
       return { field: "Id_no", message: "Enter an ID or passport number of up to 12 characters." };
@@ -154,6 +162,44 @@
       return { field: "payment_method", message: "Select a payment method." };
     }
     return { data };
+  }
+
+  async function pollPaymentStatus(statusUrl, reference) {
+    const attempts = 24;
+    let statusUnavailable = false;
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      try {
+        const response = await fetch(statusUrl, {
+          credentials: "same-origin",
+          headers: { "Accept": "application/json" },
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not check payment status.");
+
+        if (result.status === "SUCCESS" && result.booking_status === "CONFIRMED") {
+          showFeedback(`Payment received and booking confirmed. Reference: ${reference}.`, false);
+          return;
+        }
+        if (result.status === "FAILED") {
+          showFeedback(`Payment failed; the booking was not confirmed. Reference: ${reference}.`, true);
+          return;
+        }
+        statusUnavailable = false;
+        showFeedback(`Waiting for M-Pesa confirmation. Reference: ${reference}.`, false, true);
+      } catch (error) {
+        statusUnavailable = true;
+      }
+    }
+
+    showFeedback(
+      statusUnavailable
+        ? `Payment is still unconfirmed and its status could not be checked. Reference: ${reference}.`
+        : `Payment is still pending. Reference: ${reference}.`,
+      statusUnavailable,
+      true,
+    );
   }
 
   form.addEventListener("submit", async (event) => {
@@ -197,17 +243,32 @@
         const firstError = Object.entries(fieldErrors)[0];
         const message = firstError
           ? `${firstError[1].join(" ")}`
-          : "We could not save your booking. Please check the details and try again.";
+          : result.message
+            ? `${result.message}${result.reference ? ` Reference: ${result.reference}.` : ""}`
+            : "We could not save your booking. Please check the details and try again.";
         const field = firstError && form.elements.namedItem(firstError[0]);
         if (field && field.focus) field.focus();
         showFeedback(message, true);
         return;
       }
 
-      showFeedback(
-        `${result.message} Your booking reference is ${result.guest_id}. Payment method selected: ${result.payment_method}.`,
-        false,
-      );
+      if (result.payment_status && result.reference && result.status_url) {
+        if (result.payment_status === "FAILED") {
+          showFeedback(`${result.message} Reference: ${result.reference}.`, true);
+        } else {
+          showFeedback(
+            `${result.payment_status === "QUEUED" ? "M-Pesa prompt sent." : "Payment request pending."} Enter your PIN if prompted. Booking reference: ${result.guest_id}. Payment reference: ${result.reference}.`,
+            false,
+            true,
+          );
+          pollPaymentStatus(result.status_url, result.reference);
+        }
+      } else {
+        showFeedback(
+          `${result.message} Your booking reference is ${result.guest_id}. Payment method selected: ${result.payment_method}.`,
+          false,
+        );
+      }
     } catch (error) {
       showFeedback("Could not reach the booking service. Please try again.", true);
     } finally {

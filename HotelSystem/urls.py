@@ -35,6 +35,7 @@ urlpatterns = [
     path('gallery/', properties_views.gallery, name='gallery'),
     path('gallery/rooms/', properties_views.rooms, name='legacy_rooms'),
     path('bookings/', include('Reservations.urls')),
+    path('payments/', include('Billing.urls')),
 ] 
 
 urlpatterns += staticfiles_urlpatterns()

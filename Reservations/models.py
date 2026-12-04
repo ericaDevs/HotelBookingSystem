@@ -3,6 +3,11 @@ from Properties.models import Rooms
 
 # Create your models here.
 class Guests(models.Model):
+    class BookingStatus(models.TextChoices):
+        PENDING_PAYMENT = "PENDING_PAYMENT", "Pending payment"
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
     full_name = models.CharField(max_length=50)
     Id_no = models.CharField(max_length=12)
     email = models.EmailField(unique=True)
@@ -11,6 +16,11 @@ class Guests(models.Model):
     country = models.CharField(max_length=50)
     check_in_date = models.DateField()
     check_out_date = models.DateField()
+    booking_status = models.CharField(
+        max_length=20,
+        choices=BookingStatus.choices,
+        default=BookingStatus.CONFIRMED,
+    )
     room = models.ForeignKey(
         Rooms,
         on_delete=models.SET_NULL,

@@ -1,0 +1,134 @@
+import logging
+import re
+from decimal import Decimal, ROUND_HALF_UP
+from urllib.parse import urlsplit
+
+import requests
+from django.conf import settings
+
+from .models import PaymentTransaction
+
+
+logger = logging.getLogger(__name__)
+
+
+class PaymentConfigurationError(Exception):
+    pass
+
+
+def normalize_mpesa_phone(phone):
+    if not isinstance(phone, str):
+        raise ValueError("Enter a valid Kenyan M-Pesa number.")
+    phone = re.sub(r"[\s()-]", "", phone)
+    if phone.startswith("+"):
+        phone = phone[1:]
+    if phone.startswith("0") and len(phone) == 10:
+        phone = "254" + phone[1:]
+    elif phone.startswith(("7", "1")) and len(phone) == 9:
+        phone = "254" + phone
+    if not re.fullmatch(r"254[17]\d{8}", phone):
+        raise ValueError("Enter a valid Kenyan M-Pesa number.")
+    return phone
+
+
+def payment_amount_for_guest(guest):
+    nights = (guest.check_out_date - guest.check_in_date).days
+    amount = (guest.room.price * nights).quantize(
+        Decimal("1"),
+        rounding=ROUND_HALF_UP,
+    )
+    if amount < 1:
+        raise ValueError("The stay total must be at least KES 1.")
+    return int(amount)
+
+
+def ensure_payhero_configured():
+    callback_url = getattr(settings, "PAYHERO_CALLBACK_URL", None)
+    callback_token = getattr(settings, "PAYHERO_CALLBACK_TOKEN", None)
+    parsed_callback_url = urlsplit(callback_url or "")
+    token_is_valid = bool(
+        callback_token
+        and re.fullmatch(r"[A-Za-z0-9_-]{32,128}", callback_token)
+    )
+    expected_path = f"/payments/callback/{callback_token}/" if token_is_valid else ""
+    if (
+        not getattr(settings, "PAYHERO_API_USERNAME", None)
+        or not getattr(settings, "PAYHERO_API_PASSWORD", None)
+        or not getattr(settings, "PAYHERO_CHANNEL_ID", 0)
+        or parsed_callback_url.scheme != "https"
+        or parsed_callback_url.path != expected_path
+    ):
+        raise PaymentConfigurationError(
+            "PayHero credentials, channel ID, a 32-character callback token, and its matching public HTTPS callback URL are required."
+        )
+
+
+def start_payment_for_guest(guest, phone):
+    ensure_payhero_configured()
+    phone = normalize_mpesa_phone(phone)
+
+    if guest.booking_status != guest.BookingStatus.PENDING_PAYMENT:
+        raise ValueError("This booking is not awaiting M-Pesa payment.")
+
+    existing = PaymentTransaction.objects.filter(
+        guest=guest,
+        status="PENDING",
+    ).order_by("-created_at").first()
+    if existing:
+        return existing, "PENDING"
+
+    amount = payment_amount_for_guest(guest)
+    tx = PaymentTransaction.objects.create(
+        guest=guest,
+        category="room",
+        phone_number=phone,
+        amount=amount,
+    )
+    payload = {
+        "amount": amount,
+        "phone_number": phone,
+        "channel_id": settings.PAYHERO_CHANNEL_ID,
+        "provider": "m-pesa",
+        "external_reference": str(tx.external_reference),
+        "callback_url": settings.PAYHERO_CALLBACK_URL,
+    }
+
+    try:
+        response = requests.post(
+            "https://backend.payhero.co.ke/api/v2/payments",
+            json=payload,
+            auth=(settings.PAYHERO_API_USERNAME, settings.PAYHERO_API_PASSWORD),
+            timeout=15,
+        )
+    except requests.RequestException:
+        logger.exception("PayHero payment request outcome is unknown.")
+        return tx, "PENDING"
+
+    try:
+        result = response.json()
+    except ValueError:
+        logger.warning("PayHero returned a non-JSON payment response.")
+        return tx, "PENDING"
+
+    if not isinstance(result, dict):
+        logger.warning("PayHero returned an unexpected payment response.")
+        return tx, "PENDING"
+
+    accepted = response.status_code in (200, 201) and (
+        result.get("success") is True
+        or str(result.get("status", "")).upper() == "QUEUED"
+    )
+    if accepted:
+        tx.checkout_request_id = result.get("CheckoutRequestID", "") or ""
+        tx.save(update_fields=["checkout_request_id"])
+        return tx, "QUEUED"
+
+    if response.status_code >= 400 or result.get("success") is False:
+        tx.status = "FAILED"
+        tx.save(update_fields=["status"])
+        guest.booking_status = guest.BookingStatus.CANCELLED
+        guest.save(update_fields=["booking_status"])
+        return tx, "FAILED"
+
+    logger.warning("PayHero payment request returned an unrecognized response.")
+    return tx, "PENDING"

@@ -1,15 +1,35 @@
 import json
 from datetime import date, timedelta
+from unittest.mock import Mock, patch
 
 from django.test import TestCase
+from django.test import override_settings
 from django.utils import timezone
 
+from Billing.models import PaymentTransaction
 from Properties.models import Rooms
 from .models import Guests
 
 
+@override_settings(
+    PAYHERO_API_USERNAME="test-user",
+    PAYHERO_API_PASSWORD="test-password",
+    PAYHERO_CHANNEL_ID=123,
+    PAYHERO_CALLBACK_URL=f"https://hotel.example/payments/callback/{'a' * 32}/",
+    PAYHERO_CALLBACK_TOKEN="a" * 32,
+)
 class BookingSubmissionTests(TestCase):
     def setUp(self):
+        self.gateway_response = Mock()
+        self.gateway_response.status_code = 201
+        self.gateway_response.json.return_value = {"status": "QUEUED"}
+        gateway_patcher = patch(
+            "Billing.services.requests.post",
+            return_value=self.gateway_response,
+        )
+        self.mock_gateway = gateway_patcher.start()
+        self.addCleanup(gateway_patcher.stop)
+
         self.room = Rooms.objects.create(
             room_number=101,
             room_category="Standard",
@@ -86,14 +106,32 @@ class BookingSubmissionTests(TestCase):
     def test_valid_json_saves_clean_guest_record(self):
         response = self.post_booking(self.payload)
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         guest = Guests.objects.get(pk=response.json()["guest_id"])
         self.assertEqual(guest.full_name, "Ada Guest")
         self.assertEqual(guest.email, "ada@example.com")
         self.assertEqual(guest.phone_number, "+254712345678")
         self.assertEqual(guest.room, self.room)
+        self.assertEqual(guest.booking_status, Guests.BookingStatus.PENDING_PAYMENT)
         self.room.refresh_from_db()
-        self.assertEqual(self.room.status, Rooms.Status.OCCUPIED)
+        self.assertEqual(self.room.status, Rooms.Status.AVAILABLE)
+        payment = PaymentTransaction.objects.get(guest=guest)
+        self.assertEqual(payment.amount, 240)
+        self.assertEqual(payment.status, "PENDING")
+        self.assertEqual(
+            self.mock_gateway.call_args.kwargs["json"]["callback_url"],
+            f"https://hotel.example/payments/callback/{'a' * 32}/",
+        )
+
+    def test_pay_on_arrival_creates_confirmed_booking_without_gateway_call(self):
+        self.payload["payment_method"] = "Pay on Arrival"
+
+        response = self.post_booking(self.payload)
+
+        self.assertEqual(response.status_code, 201)
+        guest = Guests.objects.get(pk=response.json()["guest_id"])
+        self.assertEqual(guest.booking_status, Guests.BookingStatus.CONFIRMED)
+        self.assertFalse(self.mock_gateway.called)
 
     def test_invalid_stay_dates_are_rejected(self):
         self.payload["check_out_date"] = self.payload["check_in_date"]
@@ -164,7 +202,7 @@ class BookingSubmissionTests(TestCase):
 
         response = self.post_booking(self.payload)
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(Guests.objects.filter(room=self.room).count(), 2)
 
     def test_overlapping_stay_and_past_check_in_are_rejected(self):

@@ -6,9 +6,17 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponseNotAllowed, JsonResponse
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from Billing.services import (
+    PaymentConfigurationError,
+    ensure_payhero_configured,
+    normalize_mpesa_phone,
+    payment_amount_for_guest,
+    start_payment_for_guest,
+)
 from Properties.models import Rooms
 from .availability import has_room_conflict
 from .models import Guests
@@ -104,8 +112,34 @@ def bookings(request):
         if payment_method not in ("M-Pesa", "Pay on Arrival"):
             errors["payment_method"] = ["Select a valid payment method."]
 
+        mpesa_phone = None
+        if payment_method == "M-Pesa":
+            raw_mpesa_phone = payload.get("mpesa_phone_number") or values.get("phone_number", "")
+            if not isinstance(raw_mpesa_phone, str):
+                errors["mpesa_phone_number"] = ["Enter a valid M-Pesa phone number."]
+            else:
+                try:
+                    mpesa_phone = normalize_mpesa_phone(raw_mpesa_phone)
+                except ValueError as exc:
+                    errors["mpesa_phone_number"] = [str(exc)]
+
         if errors:
             return JsonResponse({"ok": False, "errors": errors}, status=400)
+
+        if payment_method == "M-Pesa":
+            try:
+                ensure_payhero_configured()
+                payment_amount_for_guest(
+                    Guests(
+                        check_in_date=check_in,
+                        check_out_date=check_out,
+                        room=room,
+                    )
+                )
+            except PaymentConfigurationError as exc:
+                return JsonResponse({"ok": False, "errors": {"payment_method": [str(exc)]}}, status=503)
+            except ValueError as exc:
+                return JsonResponse({"ok": False, "errors": {"payment_method": [str(exc)]}}, status=400)
 
         if Guests.objects.filter(email__iexact=values["email"]).exists():
             return JsonResponse(
@@ -118,6 +152,11 @@ def bookings(request):
             check_in_date=check_in,
             check_out_date=check_out,
             room=room,
+            booking_status=(
+                Guests.BookingStatus.PENDING_PAYMENT
+                if payment_method == "M-Pesa"
+                else Guests.BookingStatus.CONFIRMED
+            ),
         )
         try:
             guest.full_clean()
@@ -133,12 +172,33 @@ def bookings(request):
 
         with transaction.atomic():
             guest.save()
-            room.status = Rooms.Status.OCCUPIED
-            room.save(update_fields=["status"])
+
+        if payment_method == "M-Pesa":
+            tx, payment_status = start_payment_for_guest(guest, mpesa_phone)
+            return JsonResponse(
+                {
+                    "ok": payment_status != "FAILED",
+                    "message": (
+                        "Payment failed. The booking was not confirmed."
+                        if payment_status == "FAILED"
+                        else "Payment is not confirmed yet."
+                    ),
+                    "guest_id": guest.pk,
+                    "payment_status": payment_status,
+                    "reference": str(tx.external_reference),
+                    "amount": tx.amount,
+                    "status_url": reverse(
+                        "payment_status",
+                        args=[tx.external_reference],
+                    ),
+                },
+                status=502 if payment_status == "FAILED" else 202,
+            )
+
         return JsonResponse(
             {
                 "ok": True,
-                "message": "Booking details saved.",
+                "message": "Booking confirmed.",
                 "guest_id": guest.pk,
                 "payment_method": payment_method,
             },
