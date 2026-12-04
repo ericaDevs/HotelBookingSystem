@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.urls import reverse
 
-from Billing.models import Payments
+from Billing.models import PaymentTransaction
 from HotelSystem.views import get_contact_submissions
 from Properties.models import RoomImage, Rooms
 from Reservations.models import Guests
@@ -206,16 +206,16 @@ def overview(request):
         for category in room_categories
     ]
     recent_reservations = Guests.objects.select_related('room').order_by('-pk')[:5]
-    recent_payments = Payments.objects.filter(
-        payment_date__date=today
-    ).select_related('guest').order_by('-payment_date')[:5]
+    recent_payments = PaymentTransaction.objects.filter(
+        created_at__date=today
+    ).select_related('guest').order_by('-created_at')[:5]
     staff_members = Users.objects.exclude(
         role__iexact='admin'
     ).exclude(
         role__iexact='administrator'
     ).order_by('fullname')[:3]
-    today_revenue = Payments.objects.filter(
-        payment_date__date=today
+    today_revenue = PaymentTransaction.objects.filter(
+        created_at__date=today
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
     return render(request, 'admin_portal/overview.html', {
@@ -469,10 +469,10 @@ def room_management(request):
             filter=Q(reservations__payments__category='room'),
         ),
     ).order_by('room_number')
-    total_room_revenue = Payments.objects.filter(category='room').aggregate(
+    total_room_revenue = PaymentTransaction.objects.filter(category='room').aggregate(
         total=Sum('amount')
     )['total'] or Decimal('0.00')
-    unassigned_room_revenue = Payments.objects.filter(
+    unassigned_room_revenue = PaymentTransaction.objects.filter(
         category='room',
         guest__room__isnull=True,
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
@@ -616,11 +616,11 @@ def revenue_management(request):
         messages.error(request, 'Start date must be on or before the end date.')
         start_date = end_date = None
 
-    payments = Payments.objects.select_related('guest', 'guest__room').order_by('-payment_date')
+    payments = PaymentTransaction.objects.select_related('guest', 'guest__room').order_by('-created_at')
     if start_date:
-        payments = payments.filter(payment_date__date__gte=start_date)
+        payments = payments.filter(created_at__date__gte=start_date)
     if end_date:
-        payments = payments.filter(payment_date__date__lte=end_date)
+        payments = payments.filter(created_at__date__lte=end_date)
 
     totals = payments.aggregate(
         total=Sum('amount'),

@@ -151,3 +151,10 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+
+# PAYHERO CONFIGURATION
+PAYHERO_API_USERNAME = os.environ.get("PAYHERO_API_USERNAME")
+PAYHERO_API_PASSWORD = os.environ.get("PAYHERO_API_PASSWORD")
+PAYHERO_CHANNEL_ID = int(os.environ.get("PAYHERO_CHANNEL_ID", 0))
+PAYHERO_CALLBACK_URL = os.environ.get("PAYHERO_CALLBACK_URL")  # e.g., https://yourdomain.com/payments/callback/
