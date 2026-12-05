@@ -67,8 +67,7 @@ def admin_login(request):
                 and check_password(password, user.password)
                 and ((role == "admin") == is_admin_user)
             ):
-                request.session.pop("admin_user_id", None)
-                request.session.pop("staff_user_id", None)
+                request.session.cycle_key()
                 if role == "admin":
                     request.session["admin_user_id"] = user.id
                     destination = "admin_portal:overview"
@@ -88,7 +87,6 @@ def admin_logout(request):
         return HttpResponseNotAllowed(["POST"])
 
     request.session.pop("admin_user_id", None)
-    request.session.pop("staff_user_id", None)
     request.session.cycle_key()
     return redirect("admin_portal:login")
 
@@ -153,8 +151,6 @@ def api_endpoint(request):
             status=401,
         )
 
-    request.session.pop("admin_user_id", None)
-    request.session.pop("staff_user_id", None)
     request.session.cycle_key()
     if role == "admin":
         request.session["admin_user_id"] = user.id

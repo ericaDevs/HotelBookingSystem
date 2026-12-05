@@ -89,7 +89,7 @@ class AdminPortalPageTests(TestCase):
                 response = self.client.get(reverse(f'admin_portal:{page}'))
                 self.assertRedirects(response, reverse('admin_portal:login'))
 
-    def test_admin_sign_out_clears_role_sessions(self):
+    def test_admin_sign_out_preserves_staff_session(self):
         session = self.client.session
         session['admin_user_id'] = 7
         session['staff_user_id'] = 8
@@ -99,7 +99,7 @@ class AdminPortalPageTests(TestCase):
 
         self.assertRedirects(response, reverse('admin_portal:login'))
         self.assertNotIn('admin_user_id', self.client.session)
-        self.assertNotIn('staff_user_id', self.client.session)
+        self.assertEqual(self.client.session['staff_user_id'], 8)
 
     def test_admin_login_authenticates_and_redirects_by_role(self):
         admin = Users.objects.create(
@@ -110,6 +110,9 @@ class AdminPortalPageTests(TestCase):
             role='Admin',
             password=make_password('admin-pass-123'),
         )
+        session = self.client.session
+        session['staff_user_id'] = 456
+        session.save()
         response = self.client.post(reverse('admin_portal:login'), {
             'username': 'portal-admin',
             'role': 'Admin',
@@ -118,6 +121,7 @@ class AdminPortalPageTests(TestCase):
 
         self.assertRedirects(response, reverse('admin_portal:overview'))
         self.assertEqual(self.client.session['admin_user_id'], admin.pk)
+        self.assertEqual(self.client.session['staff_user_id'], 456)
 
     def test_login_api_authenticates_staff_and_returns_named_route(self):
         staff_member = Users.objects.create(
@@ -128,6 +132,9 @@ class AdminPortalPageTests(TestCase):
             role='Front desk',
             password=make_password('api-pass-123'),
         )
+        session = self.client.session
+        session['admin_user_id'] = 789
+        session.save()
         response = self.client.post(
             reverse('admin_portal:login_api'),
             data=json.dumps({
@@ -144,6 +151,7 @@ class AdminPortalPageTests(TestCase):
             {'success': True, 'redirect_url': reverse('staff:dashboard')},
         )
         self.assertEqual(self.client.session['staff_user_id'], staff_member.pk)
+        self.assertEqual(self.client.session['admin_user_id'], 789)
 
     def test_login_api_returns_json_errors_for_invalid_requests(self):
         api_url = reverse('admin_portal:login_api')
@@ -181,6 +189,7 @@ class AdminPortalPageTests(TestCase):
         self.assertEqual(unsupported_method.status_code, 405)
 
     def test_staff_login_authenticates_and_rejects_admin_role_mismatch(self):
+        existing_admin_id = self.client.session['admin_user_id']
         staff_member = Users.objects.create(
             fullname='Portal Staff',
             username='portal-staff',
@@ -204,7 +213,8 @@ class AdminPortalPageTests(TestCase):
             'password': 'staff-pass-123',
         })
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn('admin_user_id', self.client.session)
+        self.assertEqual(self.client.session['admin_user_id'], existing_admin_id)
+        self.assertEqual(self.client.session['staff_user_id'], staff_member.pk)
 
     def test_staff_login_redirects_to_shared_login(self):
         response = self.client.get(reverse('staff:login'))

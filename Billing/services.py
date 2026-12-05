@@ -16,6 +16,7 @@ class PaymentConfigurationError(Exception):
     pass
 
 
+# VALIDATE PHONE NUMBER
 def normalize_mpesa_phone(phone):
     if not isinstance(phone, str):
         raise ValueError("Enter a valid Kenyan M-Pesa number.")
@@ -31,6 +32,7 @@ def normalize_mpesa_phone(phone):
     return phone
 
 
+# VALIDATE PAYMENT FOR GUEST, No of nights to pay for and total amount to pay
 def payment_amount_for_guest(guest):
     nights = (guest.check_out_date - guest.check_in_date).days
     amount = (guest.room.price * nights).quantize(
@@ -42,6 +44,7 @@ def payment_amount_for_guest(guest):
     return int(amount)
 
 
+# PAYHERO VALIDATION
 def ensure_payhero_configured():
     callback_url = getattr(settings, "PAYHERO_CALLBACK_URL", None)
     callback_token = getattr(settings, "PAYHERO_CALLBACK_TOKEN", None)
@@ -63,6 +66,8 @@ def ensure_payhero_configured():
         )
 
 
+
+# INITIATE PAYMENT WITH PAYHERO
 def start_payment_for_guest(guest, phone):
     ensure_payhero_configured()
     phone = normalize_mpesa_phone(phone)

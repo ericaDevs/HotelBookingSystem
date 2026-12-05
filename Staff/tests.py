@@ -21,12 +21,14 @@ class PortalLoginPageTests(TestCase):
     def test_staff_logout_clears_staff_session(self):
         session = self.client.session
         session["staff_user_id"] = 7
+        session["admin_user_id"] = 8
         session.save()
 
         response = self.client.post(reverse("staff:logout"))
 
         self.assertRedirects(response, reverse("admin_portal:login"))
         self.assertNotIn("staff_user_id", self.client.session)
+        self.assertEqual(self.client.session["admin_user_id"], 8)
 
 
 class StaffPortalPageTests(TestCase):

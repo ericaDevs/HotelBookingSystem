@@ -46,6 +46,8 @@ def _payment_response(tx, status, status_code=202):
     )
 
 
+
+# INITIATE STK PUSH
 @require_POST
 def initiate_stk_push(request):
     payload = _json_body(request)
@@ -80,6 +82,8 @@ def initiate_stk_push(request):
     return _payment_response(tx, status)
 
 
+
+# PAYHERO CALLBACK
 @csrf_exempt
 @require_POST
 def payhero_callback(request, callback_token):
@@ -122,6 +126,9 @@ def payhero_callback(request, callback_token):
     succeeded = not failed and (
         str(result_code) == "0" or result_status == "success"
     )
+    
+    
+    # Validate the callback amount against the expected payment amount
     callback_amount = response_data.get("Amount", response_data.get("amount"))
     if callback_amount is not None:
         try:
@@ -164,6 +171,7 @@ def payhero_callback(request, callback_token):
                 tx.guest.save(update_fields=["booking_status"])
 
     return JsonResponse({"status": "received"})
+
 
 
 @require_GET
