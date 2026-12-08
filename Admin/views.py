@@ -313,6 +313,11 @@ def reservation_management(request):
                         reservation.check_out_date = check_out_date
                         reservation.room = room
                         reservation.save()
+                        
+                        # Code to reset room available to unavailable after checking out.
+                        # Date-based room status that resets automatically
+                        
+                        
                         if room and room.status == Rooms.Status.AVAILABLE:
                             room.status = Rooms.Status.OCCUPIED
                             room.save(update_fields=['status'])
@@ -708,14 +713,14 @@ def contacts(request):
         if errors:
             return JsonResponse({"success": False, "errors": errors}, status=400)
 
-        if Contacts.objects.filter(email__iexact=values["email"]).exists():
-            return JsonResponse(
-                {
-                    "success": False,
-                    "errors": {"email": ["A message already uses this email address."]},
-                },
-                status=400,
-            )
+        # if Contacts.objects.filter(email__iexact=values["email"]).exists():
+        #     return JsonResponse(
+        #         {
+        #             "success": False,
+        #             "errors": {"email": ["A message already uses this email address."]},
+        #         },
+        #         status=400,
+        #)
 
         contact = Contacts(**values)
         try:

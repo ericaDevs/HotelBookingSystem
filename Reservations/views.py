@@ -141,11 +141,11 @@ def bookings(request):
             except ValueError as exc:
                 return JsonResponse({"ok": False, "errors": {"payment_method": [str(exc)]}}, status=400)
 
-        if Guests.objects.filter(email__iexact=values["email"]).exists():
-            return JsonResponse(
-                {"ok": False, "errors": {"email": ["A booking already uses this email address."]}},
-                status=400,
-            )
+        # if Guests.objects.filter(email__iexact=values["email"]).exists():
+        #     return JsonResponse(
+        #         {"ok": False, "errors": {"email": ["A booking already uses this email address."]}},
+        #         status=400,
+        #     )
 
         guest = Guests(
             **values,

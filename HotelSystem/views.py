@@ -32,15 +32,15 @@ def about(request):
     return render(request, 'about.html')
 
 
-def get_contact_submissions():
-    return Contacts.objects.order_by("-pk")
+# def get_contact_submissions():
+#     return Contacts.objects.order_by("-pk")
 
 
-def contact(request):
-    contacts = get_contact_submissions()
-    total_contacts = contacts.count()
-    return render(
-        request,
-        "contacts.html",
-        {"contacts": contacts, "total_contacts": total_contacts},
-    )
+# def contact(request):
+#     contacts = get_contact_submissions()
+#     total_contacts = contacts.count()
+#     return render(
+#         request,
+#         "contacts.html",
+#         {"contacts": contacts, "total_contacts": total_contacts},
+#     )

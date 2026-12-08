@@ -10,7 +10,7 @@ class Guests(models.Model):
 
     full_name = models.CharField(max_length=50)
     Id_no = models.CharField(max_length=12)
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     phone_number = models.CharField(max_length=15)
     county_of_origin = models.CharField(max_length=50)
     country = models.CharField(max_length=50)
