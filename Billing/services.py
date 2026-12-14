@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 from decimal import Decimal, ROUND_HALF_UP
@@ -11,9 +12,46 @@ from .models import PaymentTransaction
 
 logger = logging.getLogger(__name__)
 
+_SENSITIVE_PROVIDER_FIELDS = (
+    "authorization",
+    "callback",
+    "credential",
+    "email",
+    "msisdn",
+    "password",
+    "phone",
+    "secret",
+    "token",
+)
+
 
 class PaymentConfigurationError(Exception):
     pass
+
+
+def _safe_provider_details(value):
+    if isinstance(value, dict):
+        return {
+            key: "[REDACTED]"
+            if any(field in str(key).lower() for field in _SENSITIVE_PROVIDER_FIELDS)
+            else _safe_provider_details(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_safe_provider_details(item) for item in value]
+    if isinstance(value, str):
+        value = re.sub(
+            r"\b(?:\+?254|0)?[17]\d{8}\b",
+            "[REDACTED_PHONE]",
+            value,
+        )
+        value = re.sub(
+            r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+            "[REDACTED_EMAIL]",
+            value,
+        )
+        return value[:500]
+    return value
 
 
 # VALIDATE PHONE NUMBER
@@ -64,7 +102,6 @@ def ensure_payhero_configured():
         raise PaymentConfigurationError(
             "PayHero credentials, channel ID, a 32-character callback token, and its matching public HTTPS callback URL are required."
         )
-
 
 
 # INITIATE PAYMENT WITH PAYHERO
@@ -129,6 +166,15 @@ def start_payment_for_guest(guest, phone):
         return tx, "QUEUED"
 
     if response.status_code >= 400 or result.get("success") is False:
+        logger.error(
+            "PayHero rejected payment initiation: reference=%s amount=%s "
+            "channel_id=%s http_status=%s response=%s",
+            tx.external_reference,
+            amount,
+            settings.PAYHERO_CHANNEL_ID,
+            response.status_code,
+            json.dumps(_safe_provider_details(result), ensure_ascii=True)[:1500],
+        )
         tx.status = "FAILED"
         tx.save(update_fields=["status"])
         guest.booking_status = guest.BookingStatus.CANCELLED

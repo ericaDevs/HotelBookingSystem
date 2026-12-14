@@ -174,3 +174,33 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(mock_post.call_args.kwargs["json"]["amount"], 241)
         self.guest.refresh_from_db()
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.PENDING_PAYMENT)
+
+    @patch("Billing.services.requests.post")
+    def test_payhero_rejection_is_logged_without_exposing_customer_phone(self, mock_post):
+        self.tx.delete()
+        response_data = Mock()
+        response_data.status_code = 400
+        response_data.json.return_value = {
+            "success": False,
+            "message": "Channel is not enabled for phone 254712345678",
+        }
+        mock_post.return_value = response_data
+
+        with self.assertLogs("Billing.services", level="ERROR") as captured:
+            response = self.client.post(
+                "/payments/pay/",
+                data=json.dumps(
+                    {
+                        "guest_id": self.guest.pk,
+                        "phone_number": "0712345678",
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["status"], "FAILED")
+        self.assertNotIn("254712345678", "\n".join(captured.output))
+        self.assertIn("Channel is not enabled", "\n".join(captured.output))
+        self.guest.refresh_from_db()
+        self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CANCELLED)

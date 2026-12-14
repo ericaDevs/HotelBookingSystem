@@ -164,8 +164,8 @@
     return { data };
   }
 
-  async function pollPaymentStatus(statusUrl, reference) {
-    const attempts = 24;
+  async function pollPaymentStatus(statusUrl) {
+    const attempts = 5;
     let statusUnavailable = false;
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -179,15 +179,19 @@
         if (!response.ok) throw new Error(result.error || "Could not check payment status.");
 
         if (result.status === "SUCCESS" && result.booking_status === "CONFIRMED") {
-          showFeedback(`Payment received and booking confirmed. Reference: ${reference}.`, false);
+          showFeedback("Payment processed successfully. Your booking is confirmed.", false);
           return;
         }
         if (result.status === "FAILED") {
-          showFeedback(`Payment failed; the booking was not confirmed. Reference: ${reference}.`, true);
+          showFeedback(
+            "Payment was not completed, so your booking was not confirmed. Please start a new booking or contact the hotel.",
+            true,
+            true,
+          );
           return;
         }
         statusUnavailable = false;
-        showFeedback(`Waiting for M-Pesa confirmation. Reference: ${reference}.`, false, true);
+        showFeedback("Payment is processing. Please wait for M-Pesa confirmation.", false, true);
       } catch (error) {
         statusUnavailable = true;
       }
@@ -195,8 +199,8 @@
 
     showFeedback(
       statusUnavailable
-        ? `Payment is still unconfirmed and its status could not be checked. Reference: ${reference}.`
-        : `Payment is still pending. Reference: ${reference}.`,
+        ? "Payment is still processing, but we couldn't check its status. Please wait before trying again."
+        : "Payment is still processing. Please wait for confirmation before submitting again.",
       statusUnavailable,
       true,
     );
@@ -223,7 +227,11 @@
 
     const submitButton = event.submitter;
     if (submitButton) submitButton.disabled = true;
-    showFeedback("Saving your booking details...", false);
+    showFeedback(
+      paymentMethod.value === "M-Pesa" ? "Payment processing..." : "Processing your booking...",
+      false,
+      true,
+    );
 
     try {
       const response = await fetch(form.action, {
@@ -243,34 +251,35 @@
         const firstError = Object.entries(fieldErrors)[0];
         const message = firstError
           ? `${firstError[1].join(" ")}`
-          : result.message
-            ? `${result.message}${result.reference ? ` Reference: ${result.reference}.` : ""}`
-            : "We could not save your booking. Please check the details and try again.";
+          : result.payment_status === "FAILED"
+            ? "We couldn't start the payment. Please try again or choose Pay on Arrival."
+            : response.status === 503
+              ? "Online payment is temporarily unavailable. Please choose Pay on Arrival or try again later."
+              : "We couldn't process your booking. Please check your details and try again.";
         const field = firstError && form.elements.namedItem(firstError[0]);
         if (field && field.focus) field.focus();
         showFeedback(message, true);
         return;
       }
 
-      if (result.payment_status && result.reference && result.status_url) {
+      if (result.payment_status && result.status_url) {
         if (result.payment_status === "FAILED") {
-          showFeedback(`${result.message} Reference: ${result.reference}.`, true);
+          showFeedback("We couldn't start the payment. Please try again or choose Pay on Arrival.", true);
         } else {
           showFeedback(
-            `${result.payment_status === "QUEUED" ? "M-Pesa prompt sent." : "Payment request pending."} Enter your PIN if prompted. Booking reference: ${result.guest_id}. Payment reference: ${result.reference}.`,
+            result.payment_status === "QUEUED"
+              ? "M-Pesa prompt sent. Enter your PIN to complete payment."
+              : "Payment is processing. Please wait for confirmation and do not submit again.",
             false,
             true,
           );
-          pollPaymentStatus(result.status_url, result.reference);
+          pollPaymentStatus(result.status_url);
         }
       } else {
-        showFeedback(
-          `${result.message} Your booking reference is ${result.guest_id}. Payment method selected: ${result.payment_method}.`,
-          false,
-        );
+        showFeedback("Booking confirmed. Payment is due on arrival.", false);
       }
     } catch (error) {
-      showFeedback("Could not reach the booking service. Please try again.", true);
+      showFeedback("We couldn't reach the booking service. Check your connection and try again.", true);
     } finally {
       if (submitButton) submitButton.disabled = false;
     }
