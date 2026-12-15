@@ -97,20 +97,28 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(self.tx.status, "PENDING")
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.PENDING_PAYMENT)
 
-    def test_failure_callback_cancels_pending_booking(self):
+    def test_failure_callback_deletes_pending_payment_and_booking(self):
+        external_reference = self.tx.external_reference
         response = self.post_callback(
             {
-                "ExternalReference": str(self.tx.external_reference),
+                "ExternalReference": str(external_reference),
                 "ResultCode": 1,
                 "Status": "Failed",
             }
         )
 
         self.assertEqual(response.status_code, 200)
-        self.tx.refresh_from_db()
-        self.guest.refresh_from_db()
-        self.assertEqual(self.tx.status, "FAILED")
-        self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CANCELLED)
+        self.assertFalse(
+            PaymentTransaction.objects.filter(external_reference=external_reference).exists()
+        )
+        self.assertFalse(Guests.objects.filter(pk=self.guest.pk).exists())
+        status_response = self.client.get(f"/payments/status/{external_reference}/")
+        self.assertEqual(status_response.status_code, 200)
+        self.assertEqual(status_response.json()["status"], "FAILED")
+        self.assertEqual(
+            status_response.json()["booking_status"],
+            Guests.BookingStatus.CANCELLED,
+        )
 
     def test_unknown_callback_result_does_not_confirm_booking(self):
         response = self.post_callback(
@@ -126,20 +134,21 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(self.tx.status, "PENDING")
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.PENDING_PAYMENT)
 
-    def test_conflicting_success_and_failure_signals_do_not_confirm_payment(self):
+    def test_conflicting_success_and_failure_signals_delete_pending_records(self):
+        external_reference = self.tx.external_reference
         response = self.post_callback(
             {
-                "ExternalReference": str(self.tx.external_reference),
+                "ExternalReference": str(external_reference),
                 "ResultCode": 1,
                 "Status": "Success",
             }
         )
 
         self.assertEqual(response.status_code, 200)
-        self.tx.refresh_from_db()
-        self.guest.refresh_from_db()
-        self.assertEqual(self.tx.status, "FAILED")
-        self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CANCELLED)
+        self.assertFalse(
+            PaymentTransaction.objects.filter(external_reference=external_reference).exists()
+        )
+        self.assertFalse(Guests.objects.filter(pk=self.guest.pk).exists())
 
     @override_settings(
         PAYHERO_API_USERNAME="test-user",
@@ -202,5 +211,7 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(response.json()["status"], "FAILED")
         self.assertNotIn("254712345678", "\n".join(captured.output))
         self.assertIn("Channel is not enabled", "\n".join(captured.output))
-        self.guest.refresh_from_db()
-        self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CANCELLED)
+        self.assertFalse(Guests.objects.filter(pk=self.guest.pk).exists())
+        self.assertFalse(
+            PaymentTransaction.objects.filter(guest_id=self.guest.pk).exists()
+        )

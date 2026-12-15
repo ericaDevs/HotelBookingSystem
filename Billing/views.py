@@ -3,6 +3,7 @@ import hmac
 import re
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.http import JsonResponse
 from django.urls import reverse
@@ -15,6 +16,12 @@ from .services import (
     PaymentConfigurationError,
     start_payment_for_guest,
 )
+
+PAYMENT_STATUS_CACHE_TIMEOUT = 60 * 60 * 24
+
+
+def _payment_status_cache_key(external_reference):
+    return f"payment-status:{external_reference}"
 
 
 def _json_body(request):
@@ -143,6 +150,7 @@ def payhero_callback(request, callback_token):
     if not succeeded and not failed:
         return JsonResponse({"status": "pending"}, status=202)
 
+    failed_status = None
     with transaction.atomic():
         tx = (
             PaymentTransaction.objects.select_for_update()
@@ -164,11 +172,22 @@ def payhero_callback(request, callback_token):
                 guest.booking_status = Guests.BookingStatus.CONFIRMED
                 guest.save(update_fields=["booking_status"])
         else:
-            tx.status = "FAILED"
-            tx.save(update_fields=["status"])
-            if tx.guest:
-                tx.guest.booking_status = Guests.BookingStatus.CANCELLED
-                tx.guest.save(update_fields=["booking_status"])
+            failed_status = {
+                "reference": str(tx.external_reference),
+                "status": "FAILED",
+                "booking_status": Guests.BookingStatus.CANCELLED,
+            }
+            guest = tx.guest
+            if guest and guest.booking_status == Guests.BookingStatus.PENDING_PAYMENT:
+                guest.delete()
+            tx.delete()
+
+    if failed_status:
+        cache.set(
+            _payment_status_cache_key(external_reference),
+            failed_status,
+            timeout=PAYMENT_STATUS_CACHE_TIMEOUT,
+        )
 
     return JsonResponse({"status": "received"})
 
@@ -184,7 +203,10 @@ def payment_status(request, external_reference):
         "guest__booking_status",
     ).first()
     if tx is None:
-        return JsonResponse({"error": "Payment reference not found."}, status=404)
+        cached_status = cache.get(_payment_status_cache_key(external_reference))
+        if cached_status is None:
+            return JsonResponse({"error": "Payment reference not found."}, status=404)
+        return JsonResponse(cached_status)
 
     return JsonResponse(
         {

@@ -123,6 +123,20 @@ class BookingSubmissionTests(TestCase):
             f"https://hotel.example/payments/callback/{'a' * 32}/",
         )
 
+    def test_failed_payment_initiation_removes_guest_and_payment_records(self):
+        self.gateway_response.status_code = 403
+        self.gateway_response.json.return_value = {
+            "success": False,
+            "error_message": "Merchant Account Inactive",
+        }
+
+        response = self.post_booking(self.payload)
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["payment_status"], "FAILED")
+        self.assertEqual(Guests.objects.count(), 0)
+        self.assertEqual(PaymentTransaction.objects.count(), 0)
+
     def test_pay_on_arrival_creates_confirmed_booking_without_gateway_call(self):
         self.payload["payment_method"] = "Pay on Arrival"
 

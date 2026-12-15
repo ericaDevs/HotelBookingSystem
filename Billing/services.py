@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import requests
 from django.conf import settings
+from django.db import transaction as db_transaction
 
 from .models import PaymentTransaction
 
@@ -175,10 +176,9 @@ def start_payment_for_guest(guest, phone):
             response.status_code,
             json.dumps(_safe_provider_details(result), ensure_ascii=True)[:1500],
         )
-        tx.status = "FAILED"
-        tx.save(update_fields=["status"])
-        guest.booking_status = guest.BookingStatus.CANCELLED
-        guest.save(update_fields=["booking_status"])
+        with db_transaction.atomic():
+            tx.delete()
+            guest.delete()
         return tx, "FAILED"
 
     logger.warning("PayHero payment request returned an unrecognized response.")
