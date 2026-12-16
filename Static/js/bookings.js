@@ -18,6 +18,7 @@
   const checkInDate = form.elements.namedItem("check_in_date");
   const checkOutDate = form.elements.namedItem("check_out_date");
   let feedbackTimer;
+  let previousFocus;
 
   checkInDate.addEventListener("change", () => {
     checkOutDate.min = checkInDate.value || checkInDate.min;
@@ -64,17 +65,27 @@
     feedbackMessage.textContent = message;
     feedbackMessage.setAttribute("role", status === "error" ? "alert" : "status");
     feedbackMessage.setAttribute("aria-live", status === "error" ? "assertive" : "polite");
-    if (!feedback.open) feedback.showModal();
+    if (!feedback.classList.contains("is-open")) {
+      previousFocus = document.activeElement;
+      feedback.classList.add("is-open");
+      feedback.setAttribute("aria-hidden", "false");
+      feedbackClose.focus();
+    }
     if (!persistent) {
-      feedbackTimer = window.setTimeout(() => {
-        if (feedback.open) feedback.close();
-      }, 6000);
+      feedbackTimer = window.setTimeout(hideFeedback, 6000);
     }
   }
 
-  function clearFeedback() {
+  function hideFeedback() {
     window.clearTimeout(feedbackTimer);
-    if (feedback.open) feedback.close();
+    feedback.classList.remove("is-open");
+    feedback.setAttribute("aria-hidden", "true");
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+    previousFocus = null;
+  }
+
+  function clearFeedback() {
+    hideFeedback();
     feedbackMessage.textContent = "";
     form.querySelectorAll("[data-validation-error]").forEach((input) => {
       input.setCustomValidity("");
@@ -84,8 +95,17 @@
   }
 
   feedbackClose.addEventListener("click", () => {
-    window.clearTimeout(feedbackTimer);
-    feedback.close();
+    hideFeedback();
+  });
+
+  feedback.addEventListener("click", (event) => {
+    if (event.target === feedback) hideFeedback();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && feedback.classList.contains("is-open")) {
+      hideFeedback();
+    }
   });
 
   function setPaymentMethod(method) {
@@ -117,6 +137,21 @@
       }
     });
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  function clearBookingFields() {
+    form.querySelectorAll('input:not([type="hidden"]), textarea').forEach((field) => {
+      field.value = "";
+    });
+    form.querySelectorAll("[data-validation-error]").forEach((field) => {
+      field.setCustomValidity("");
+      field.removeAttribute("aria-invalid");
+      delete field.dataset.validationError;
+    });
+    form.elements.namedItem("room").value = "";
+    if (roomSelect) roomSelect.value = "";
+    checkOutDate.min = checkInDate.min;
+    setPaymentMethod("M-Pesa");
   }
 
   mpesaTab.addEventListener("click", () => setPaymentMethod("M-Pesa"));
@@ -217,6 +252,7 @@
             "Payment successful! Your booking is confirmed. A confirmation email will be sent to your inbox.",
             "success",
           );
+          clearBookingFields();
           return;
         }
         if (result.status === "FAILED") {
@@ -247,7 +283,14 @@
     event.preventDefault();
     clearFeedback();
 
-    if (!form.reportValidity()) return;
+    if (!form.checkValidity()) {
+      const invalidField = form.querySelector(":invalid");
+      showFeedback(
+        invalidField?.validationMessage || "Please check the required booking details and try again.",
+        "error",
+      );
+      return;
+    }
 
     const validation = collectAndValidate();
     if (validation.message) {
@@ -256,7 +299,6 @@
         field.dataset.validationError = "true";
         field.setAttribute("aria-invalid", "true");
         field.setCustomValidity(validation.message);
-        field.reportValidity();
       }
       showFeedback(validation.message, "error");
       return;

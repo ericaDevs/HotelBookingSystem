@@ -14,10 +14,23 @@
         body {
           overscroll-behavior: none;
         }
-        dialog.booking-feedback-dialog {
+        .booking-feedback-overlay {
+          position: fixed;
+          z-index: 1300;
+          inset: 0;
+          display: none;
+          place-items: center;
+          padding: 1rem;
+          background: rgb(36 31 43 / 50%);
+          backdrop-filter: blur(5px);
+        }
+        .booking-feedback-overlay.is-open {
+          display: grid;
+        }
+        .booking-feedback-dialog {
           width: min(28rem, calc(100vw - 2rem));
           max-width: none;
-          margin: auto;
+          margin: 0;
           padding: 2rem 1.5rem 1.25rem;
           border: 0;
           border-radius: 1.25rem;
@@ -25,10 +38,6 @@
           background: #fff;
           text-align: center;
           box-shadow: 0 28px 70px rgb(24 18 30 / 28%);
-        }
-        dialog.booking-feedback-dialog::backdrop {
-          background: rgb(36 31 43 / 50%);
-          backdrop-filter: blur(5px);
         }
         .booking-feedback-icon {
           display: grid;
@@ -38,15 +47,15 @@
           place-items: center;
           border-radius: 9999px;
         }
-        .booking-feedback-dialog[data-status="loading"] .booking-feedback-icon {
+        .booking-feedback-overlay[data-status="loading"] .booking-feedback-icon {
           color: #4c1d5b;
           background: #f3eaf5;
         }
-        .booking-feedback-dialog[data-status="success"] .booking-feedback-icon {
+        .booking-feedback-overlay[data-status="success"] .booking-feedback-icon {
           color: #fff;
           background: #16803c;
         }
-        .booking-feedback-dialog[data-status="error"] .booking-feedback-icon {
+        .booking-feedback-overlay[data-status="error"] .booking-feedback-icon {
           color: #fff;
           background: #c6283d;
         }
@@ -65,7 +74,7 @@
           color: #4c1d5b;
           line-height: 1.6;
         }
-        .booking-feedback-dialog[data-status="success"] #booking-feedback-message {
+        .booking-feedback-overlay[data-status="success"] #booking-feedback-message {
           color: #16803c;
         }
         .booking-feedback-close {
@@ -851,20 +860,25 @@
           </div>
         </section>
         <!-- Interactive Modal / Overlay Simulation for M-Pesa STK Trigger -->
-        <dialog
+        <div
           id="booking-feedback"
-          class="booking-feedback-dialog"
-          aria-labelledby="booking-feedback-title"
-          aria-describedby="booking-feedback-message"
+          class="booking-feedback-overlay"
+          aria-hidden="true"
         >
-          <div class="booking-feedback-content">
+          <section
+            class="booking-feedback-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-feedback-title"
+            aria-describedby="booking-feedback-message"
+          >
             <div id="booking-feedback-icon" class="booking-feedback-icon" aria-hidden="true">
             </div>
             <h2 id="booking-feedback-title" class="text-xl font-bold text-[#4c1d5b]">Processing</h2>
             <p id="booking-feedback-message" role="status" aria-live="polite"></p>
             <button id="booking-feedback-close" class="booking-feedback-close" type="button">Close</button>
-          </div>
-        </dialog>
+          </section>
+        </div>
         <div
           class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-space-md"
           id="payment-modal"
