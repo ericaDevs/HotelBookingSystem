@@ -14,13 +14,78 @@
         body {
           overscroll-behavior: none;
         }
-        #booking-feedback {
-          position: fixed;
-          z-index: 1000;
-          top: 1rem;
-          right: 1rem;
+        dialog.booking-feedback-dialog {
           width: min(28rem, calc(100vw - 2rem));
-          box-shadow: 0 12px 32px rgb(17 28 45 / 18%);
+          max-width: none;
+          margin: auto;
+          padding: 2rem 1.5rem 1.25rem;
+          border: 0;
+          border-radius: 1.25rem;
+          color: #24202a;
+          background: #fff;
+          text-align: center;
+          box-shadow: 0 28px 70px rgb(24 18 30 / 28%);
+        }
+        dialog.booking-feedback-dialog::backdrop {
+          background: rgb(36 31 43 / 50%);
+          backdrop-filter: blur(5px);
+        }
+        .booking-feedback-icon {
+          display: grid;
+          width: 4rem;
+          height: 4rem;
+          margin: 0 auto 1rem;
+          place-items: center;
+          border-radius: 9999px;
+        }
+        .booking-feedback-dialog[data-status="loading"] .booking-feedback-icon {
+          color: #4c1d5b;
+          background: #f3eaf5;
+        }
+        .booking-feedback-dialog[data-status="success"] .booking-feedback-icon {
+          color: #fff;
+          background: #16803c;
+        }
+        .booking-feedback-dialog[data-status="error"] .booking-feedback-icon {
+          color: #fff;
+          background: #c6283d;
+        }
+        .booking-feedback-symbol {
+          width: 2rem;
+          height: 2rem;
+        }
+        .booking-feedback-icon--loading .booking-feedback-symbol {
+          animation: booking-feedback-spin 0.9s linear infinite;
+        }
+        @keyframes booking-feedback-spin {
+          to { transform: rotate(360deg); }
+        }
+        #booking-feedback-message {
+          margin: 0.5rem 0 1.5rem;
+          color: #4c1d5b;
+          line-height: 1.6;
+        }
+        .booking-feedback-dialog[data-status="success"] #booking-feedback-message {
+          color: #16803c;
+        }
+        .booking-feedback-close {
+          min-width: 7rem;
+          border: 0;
+          border-radius: 9999px;
+          padding: 0.65rem 1.25rem;
+          color: #fff;
+          background: #4c1d5b;
+          font: inherit;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .booking-feedback-close:hover {
+          background: #3e164a;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .booking-feedback-icon--loading .booking-feedback-symbol {
+            animation-duration: 2s;
+          }
         }
         main > :first-child {
           margin-top: 0 !important;
@@ -286,7 +351,6 @@
                 {% csrf_token %}
                 <input type="hidden" name="room" value="{% if selected_room %}{{ selected_room.pk }}{% endif %}">
                 <input type="hidden" name="payment_method" id="payment-method" value="M-Pesa">
-                <p id="booking-feedback" class="hidden rounded-lg p-space-md" role="status" aria-live="polite"></p>
               <!-- Card: Primary Guest Information -->
               <div
                 class="bg-surface-container-lowest p-space-lg lg:p-space-xl rounded-xl shadow-sm flex flex-col gap-space-md"
@@ -787,6 +851,20 @@
           </div>
         </section>
         <!-- Interactive Modal / Overlay Simulation for M-Pesa STK Trigger -->
+        <dialog
+          id="booking-feedback"
+          class="booking-feedback-dialog"
+          aria-labelledby="booking-feedback-title"
+          aria-describedby="booking-feedback-message"
+        >
+          <div class="booking-feedback-content">
+            <div id="booking-feedback-icon" class="booking-feedback-icon" aria-hidden="true">
+            </div>
+            <h2 id="booking-feedback-title" class="text-xl font-bold text-[#4c1d5b]">Processing</h2>
+            <p id="booking-feedback-message" role="status" aria-live="polite"></p>
+            <button id="booking-feedback-close" class="booking-feedback-close" type="button">Close</button>
+          </div>
+        </dialog>
         <div
           class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-space-md"
           id="payment-modal"

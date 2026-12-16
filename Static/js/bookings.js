@@ -3,6 +3,10 @@
   if (!form) return;
 
   const feedback = document.getElementById("booking-feedback");
+  const feedbackIcon = document.getElementById("booking-feedback-icon");
+  const feedbackTitle = document.getElementById("booking-feedback-title");
+  const feedbackMessage = document.getElementById("booking-feedback-message");
+  const feedbackClose = document.getElementById("booking-feedback-close");
   const paymentMethod = document.getElementById("payment-method");
   const mpesaPanel = document.getElementById("panel-mpesa");
   const arrivalPanel = document.getElementById("panel-arrival");
@@ -19,40 +23,70 @@
     checkOutDate.min = checkInDate.value || checkInDate.min;
   });
 
-  function showFeedback(message, isError, persistent) {
+  function createFeedbackIcon(status) {
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.classList.add("booking-feedback-symbol");
+
+    const shape = document.createElementNS(namespace, status === "loading" ? "circle" : "path");
+    if (status === "loading") {
+      shape.setAttribute("cx", "12");
+      shape.setAttribute("cy", "12");
+      shape.setAttribute("r", "9");
+      shape.setAttribute("stroke-dasharray", "38 18");
+    } else {
+      shape.setAttribute(
+        "d",
+        status === "success" ? "m5 12 4 4L19 6" : "m18 6-12 12M6 6l12 12",
+      );
+    }
+    svg.appendChild(shape);
+    return svg;
+  }
+
+  function showFeedback(message, status, persistent = false) {
     window.clearTimeout(feedbackTimer);
-    feedback.textContent = message;
-    feedback.classList.remove(
-      "hidden",
-      "bg-secondary-fixed",
-      "text-on-secondary-fixed",
-      "bg-tertiary-fixed",
-      "text-on-tertiary-fixed",
-    );
-    feedback.classList.add(isError ? "bg-secondary-fixed" : "bg-tertiary-fixed");
-    feedback.classList.add(isError ? "text-on-secondary-fixed" : "text-on-tertiary-fixed");
-    feedback.setAttribute("role", isError ? "alert" : "status");
+    const titleNames = {
+      loading: "Processing",
+      success: "Success",
+      error: "Unable to complete",
+    };
+    feedback.dataset.status = status;
+    feedbackIcon.className = `booking-feedback-icon booking-feedback-icon--${status}`;
+    feedbackIcon.replaceChildren(createFeedbackIcon(status));
+    feedbackTitle.textContent = titleNames[status];
+    feedbackMessage.textContent = message;
+    feedbackMessage.setAttribute("role", status === "error" ? "alert" : "status");
+    feedbackMessage.setAttribute("aria-live", status === "error" ? "assertive" : "polite");
+    if (!feedback.open) feedback.showModal();
     if (!persistent) {
-      feedbackTimer = window.setTimeout(() => feedback.classList.add("hidden"), 6000);
+      feedbackTimer = window.setTimeout(() => {
+        if (feedback.open) feedback.close();
+      }, 6000);
     }
   }
 
   function clearFeedback() {
     window.clearTimeout(feedbackTimer);
-    feedback.textContent = "";
-    feedback.classList.add("hidden");
-    feedback.classList.remove(
-      "bg-secondary-fixed",
-      "text-on-secondary-fixed",
-      "bg-tertiary-fixed",
-      "text-on-tertiary-fixed",
-    );
+    if (feedback.open) feedback.close();
+    feedbackMessage.textContent = "";
     form.querySelectorAll("[data-validation-error]").forEach((input) => {
       input.setCustomValidity("");
       input.removeAttribute("aria-invalid");
       delete input.dataset.validationError;
     });
   }
+
+  feedbackClose.addEventListener("click", () => {
+    window.clearTimeout(feedbackTimer);
+    feedback.close();
+  });
 
   function setPaymentMethod(method) {
     const isMpesa = method === "M-Pesa";
@@ -179,19 +213,22 @@
         if (!response.ok) throw new Error(result.error || "Could not check payment status.");
 
         if (result.status === "SUCCESS" && result.booking_status === "CONFIRMED") {
-          showFeedback("Payment processed successfully. Your booking is confirmed.", false);
+          showFeedback(
+            "Payment successful! Your booking is confirmed. A confirmation email will be sent to your inbox.",
+            "success",
+          );
           return;
         }
         if (result.status === "FAILED") {
           showFeedback(
-            "Payment was not completed, so your booking was not confirmed. Please start a new booking or contact the hotel.",
-            true,
+            "Payment wasn't completed, so your booking wasn't confirmed. Please try again.",
+            "error",
             true,
           );
           return;
         }
         statusUnavailable = false;
-        showFeedback("Payment is processing. Please wait for M-Pesa confirmation.", false, true);
+        showFeedback("Payment is processing. Please wait for M-Pesa confirmation.", "loading", true);
       } catch (error) {
         statusUnavailable = true;
       }
@@ -201,7 +238,7 @@
       statusUnavailable
         ? "Payment is still processing, but we couldn't check its status. Please wait before trying again."
         : "Payment is still processing. Please wait for confirmation before submitting again.",
-      statusUnavailable,
+      statusUnavailable ? "error" : "loading",
       true,
     );
   }
@@ -221,7 +258,7 @@
         field.setCustomValidity(validation.message);
         field.reportValidity();
       }
-      showFeedback(validation.message, true);
+      showFeedback(validation.message, "error");
       return;
     }
 
@@ -229,7 +266,7 @@
     if (submitButton) submitButton.disabled = true;
     showFeedback(
       paymentMethod.value === "M-Pesa" ? "Payment processing..." : "Processing your booking...",
-      false,
+      "loading",
       true,
     );
 
@@ -258,28 +295,28 @@
               : "We couldn't process your booking. Please check your details and try again.";
         const field = firstError && form.elements.namedItem(firstError[0]);
         if (field && field.focus) field.focus();
-        showFeedback(message, true);
+        showFeedback(message, "error");
         return;
       }
 
       if (result.payment_status && result.status_url) {
         if (result.payment_status === "FAILED") {
-          showFeedback("We couldn't start the payment. Please try again or choose Pay on Arrival.", true);
+          showFeedback("We couldn't start the payment. Please try again or choose Pay on Arrival.", "error");
         } else {
           showFeedback(
             result.payment_status === "QUEUED"
               ? "M-Pesa prompt sent. Enter your PIN to complete payment."
               : "Payment is processing. Please wait for confirmation and do not submit again.",
-            false,
+            "loading",
             true,
           );
           pollPaymentStatus(result.status_url);
         }
       } else {
-        showFeedback("Booking confirmed. Payment is due on arrival.", false);
+        showFeedback("Booking confirmed. Payment is due on arrival.", "success");
       }
     } catch (error) {
-      showFeedback("We couldn't reach the booking service. Check your connection and try again.", true);
+      showFeedback("We couldn't reach the booking service. Check your connection and try again.", "error");
     } finally {
       if (submitButton) submitButton.disabled = false;
     }
