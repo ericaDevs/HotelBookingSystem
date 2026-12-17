@@ -129,10 +129,21 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    border: 1px solid #eee8f0;
+    border: 1px solid #8C519A;
     border-radius: 7px;
+    background: #fff;
+    color: #8C519A;
     cursor: pointer;
     list-style: none;
+  }
+
+  .mobile-menu-button:hover {
+    background: #F6D1FF;
+  }
+
+  .mobile-menu-button:focus-visible {
+    outline: 2px solid #8C519A;
+    outline-offset: 2px;
   }
 
   .mobile-menu-button::-webkit-details-marker {
