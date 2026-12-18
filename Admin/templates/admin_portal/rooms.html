@@ -24,7 +24,7 @@
     </header>
 
     <!-- Tier 2: Single-Row Metric Cards (KPI Strip) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Room inventory metrics">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Room inventory metrics">
       <article class="bg-white border border-gray-200 border-l-4 border-l-indigo-600 rounded-lg shadow-sm">
         <div class="flex items-center justify-between gap-3 p-4">
           <div class="min-w-0">
@@ -57,18 +57,6 @@
           </div>
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
             <i data-lucide="ban" class="h-5 w-5"></i>
-          </span>
-        </div>
-      </article>
-
-      <article class="bg-white border border-gray-200 border-l-4 border-l-sky-600 rounded-lg shadow-sm">
-        <div class="flex items-center justify-between gap-3 p-4">
-          <div class="min-w-0">
-            <p class="text-xs font-medium text-gray-500 truncate">Attributed revenue</p>
-            <p class="mt-1 text-2xl font-bold text-gray-900 whitespace-nowrap">KES {{ total_room_revenue|floatformat:0 }}</p>
-          </div>
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
-            <i data-lucide="wallet" class="h-5 w-5"></i>
           </span>
         </div>
       </article>
@@ -129,7 +117,6 @@
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Category</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Nightly rate</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Reservations</th>
-              <th scope="col" class="px-5 py-3 whitespace-nowrap">Attributed revenue</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Status</th>
               <th scope="col" class="px-5 py-3 text-right whitespace-nowrap">Actions</th>
             </tr>

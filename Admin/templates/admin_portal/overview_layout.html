@@ -32,6 +32,10 @@
         <a class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition {% if active_nav == 'contacts' %}bg-white text-violet-950 shadow-sm{% else %}text-violet-100/75 hover:bg-white/10 hover:text-white{% endif %}" href="{% url 'admin_portal:contacts' %}"{% if active_nav == 'contacts' %} aria-current="page"{% endif %}><i data-lucide="contact-round" class="h-4 w-4"></i> Contacts</a>
       </nav>
 
+      <div class="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 my-4">
+        <div class="flex items-center gap-2 text-sm font-semibold"><i data-lucide="heart-handshake" class="h-4 w-4 text-violet-200"></i> Front desk at a glance</div>
+        <p class="mt-2 text-xs leading-5 text-violet-100/70">Review reservations, customer inquiries, and current room status.</p>
+      </div>
 
       <div class="mt-auto border-t border-white/10 pt-5">
         <form method="post" action="{% url 'admin_portal:logout' %}">
