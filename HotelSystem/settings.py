@@ -193,7 +193,7 @@ else:
 STORAGES = {
     "default": DEFAULT_STORAGE_CONFIG,
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 
