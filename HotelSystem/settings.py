@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'Staff.apps.StaffConfig',
+    'django_supabase_storage',
     'Billing',
     'Properties',
     'Reservations',
@@ -96,13 +97,23 @@ WSGI_APPLICATION = 'HotelSystem.wsgi.application'
 
 
 # Local development database
-DATABASES = {
-    'default': dj_database_url.config(
-        default = f"sqlite:///{BASE_DIR / 'db_sqlite3'}",
-        conn_max_age = 600,
-        ssl_require = bool(os.environ.get("DATABASE_URL")),
-    )
-}
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
