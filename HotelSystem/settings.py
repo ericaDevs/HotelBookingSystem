@@ -172,15 +172,30 @@ MAILERS = {
 
 
 # Use local filesystem storage during development.
-STORAGES = {
-    "default": {
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "intercounty_hotel").strip()
+
+if SUPABASE_URL and SUPABASE_KEY:
+    DEFAULT_STORAGE_CONFIG = {
+        "BACKEND": "django_supabase_storage.SupabaseStorage",
+        "OPTIONS": {
+            "supabase_url": SUPABASE_URL,
+            "supabase_key": SUPABASE_KEY,
+            "bucket_name": SUPABASE_BUCKET,
+        },
+    }
+else:
+    DEFAULT_STORAGE_CONFIG = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
+    }
+
+STORAGES = {
+    "default": DEFAULT_STORAGE_CONFIG,
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
-
 
 # PAYHERO CONFIGURATION
 PAYHERO_API_USERNAME = os.environ.get("PAYHERO_API_USERNAME")
