@@ -76,11 +76,14 @@
               ROOM SUITE
             </label>
   <select class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer appearance-none" id="room-type">
+  {% if rooms %}
+  <option value="" selected disabled>Select a room suite</option>
   {% for room in rooms %}
   <option value="{{ room.pk }}" {% if room.current_status_key != 'available' %}disabled{% endif %}>{{ room.room_category }} - Room {{ room.room_number }} ({{ room.current_status }})</option>
-  {% empty %}
-  <option value="" disabled>No rooms available</option>
   {% endfor %}
+  {% else %}
+  <option value="" disabled>No rooms available</option>
+  {% endif %}
   </select>
   </div>
   <!-- Guests Selector -->
@@ -90,6 +93,7 @@
               GUESTS
             </label>
   <select class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer appearance-none" id="guests">
+  <option value="" selected disabled>Select guest count</option>
   <option value="1">1 Adult</option>
   <option value="2">2 Adults</option>
   <option value="3">3 Adults</option>

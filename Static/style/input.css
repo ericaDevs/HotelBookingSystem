@@ -121,70 +121,6 @@
     font-size: 12px;
   }
 
-  .mobile-menu-button {
-    display: flex;
-    width: 42px;
-    height: 42px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    border: 1px solid #8C519A;
-    border-radius: 7px;
-    background: #fff;
-    color: #8C519A;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .mobile-menu-button:hover {
-    background: #F6D1FF;
-  }
-
-  .mobile-menu-button:focus-visible {
-    outline: 2px solid #8C519A;
-    outline-offset: 2px;
-  }
-
-  .mobile-menu-button::-webkit-details-marker {
-    display: none;
-  }
-
-  .mobile-menu-button span {
-    width: 18px;
-    height: 2px;
-    border-radius: 2px;
-    background: #8C519A;
-  }
-
-  .mobile-menu {
-    position: absolute;
-    top: 50px;
-    right: 0;
-    display: grid;
-    width: min(280px, calc(100vw - 40px));
-    gap: 2px;
-    padding: 10px;
-    border: 1px solid #f0eaf2;
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 14px 35px rgb(41 35 51 / 14%);
-  }
-
-  .mobile-menu a {
-    border-radius: 6px;
-    padding: 11px 12px;
-    color: #514a58;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .mobile-menu a:hover {
-    background: #F6D1FF;
-    color: #8C519A;
-  }
-
   .home-hero,
   .inner-hero {
     position: relative;
@@ -1571,4 +1507,72 @@
   .search-field {
     padding: 0 9px;
   }
+}
+
+.mobile-menu-button {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #8C519A;
+  border-radius: 7px;
+  background: #fff;
+  color: #8C519A;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mobile-menu-button:hover {
+  background: #F6D1FF;
+}
+
+.mobile-menu-button:focus-visible {
+  outline: 2px solid #8C519A;
+  outline-offset: 2px;
+}
+
+.mobile-menu-button::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-menu-button span {
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: #8C519A;
+}
+
+.mobile-menu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  display: grid;
+  width: min(280px, calc(100vw - 40px));
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid #f0eaf2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 35px rgb(41 35 51 / 14%);
+}
+
+details:not([open]) > .mobile-menu {
+  display: none;
+}
+
+.mobile-menu a {
+  border-radius: 6px;
+  padding: 11px 12px;
+  color: #514a58;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mobile-menu a:hover {
+  background: #F6D1FF;
+  color: #8C519A;
 }

@@ -60,7 +60,7 @@
           <a class="nav-link {% if request.path == '/contact/' %}nav-link-active{% endif %}" href="{% url 'contact' %}">Contact Us</a>
         </nav>
         <a class="bg-primary text-on-primary py-3 px-8 rounded-full hidden sm:inline-flex" href="{% url 'bookings' %}">Book your stay <span aria-hidden="true">→</span></a>
-        <details class="relative lg:hidden" open>
+        <details class="relative lg:hidden">
           <summary class="mobile-menu-button" aria-label="Toggle navigation menu" aria-controls="mobile-navigation-menu"><span></span><span></span><span></span>
           </summary>
           
