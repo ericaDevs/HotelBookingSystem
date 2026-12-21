@@ -76,6 +76,10 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+
 ROOT_URLCONF = 'HotelSystem.urls'
 
 TEMPLATES = [
@@ -176,22 +180,11 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "intercounty_hotel").strip()
 
-if SUPABASE_URL and SUPABASE_KEY:
-    DEFAULT_STORAGE_CONFIG = {
-        "BACKEND": "django_supabase_storage.SupabaseStorage",
-        "OPTIONS": {
-            "supabase_url": SUPABASE_URL,
-            "supabase_key": SUPABASE_KEY,
-            "bucket_name": SUPABASE_BUCKET,
-        },
-    }
-else:
-    DEFAULT_STORAGE_CONFIG = {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-    }
-
+# Combined Storage Handlers (Supabase for uploaded media, WhiteNoise for CSS/JS)
 STORAGES = {
-    "default": DEFAULT_STORAGE_CONFIG,
+    "default": {
+        "BACKEND": "django_supabase_storage.SupabaseMediaStorage",
+    },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
