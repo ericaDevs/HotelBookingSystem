@@ -71,7 +71,7 @@ class Receipt (models.Model):
 
 
     receipt_number = models.CharField(max_length = 16, unique = True)
-    guest = models.ForeignKey('Reservation.Guests', on_delete=models.CASCADE, null = True, blank = True)
+    guest = models.ForeignKey('Reservations.Guests', on_delete=models.CASCADE, null = True, blank = True)
     transaction = models.ForeignKey("PaymentTransaction", on_delete=models.CASCADE, null = True, blank = True)
     sent_to = models.EmailField()
     amount = models.DecimalField(max_digits = 10, decimal_places = 2)
