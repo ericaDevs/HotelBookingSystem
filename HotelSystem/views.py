@@ -5,6 +5,7 @@ from django.utils import timezone
 from Properties.models import Rooms
 from Reservations.availability import add_current_availability
 from Admin.models import Contacts
+from .reviews import get_google_reviews
 
 
 # Create your views here.
@@ -16,6 +17,7 @@ def home(request):
         .order_by('room_number'),
         today,
     )
+    google_reviews_data = get_google_reviews(limit=6)
     return render(
         request,
         'index.html',
@@ -24,6 +26,10 @@ def home(request):
             'today': today,
             'check_out_default': today + timedelta(days=3),
             'check_out_min': today + timedelta(days=1),
+            'google_reviews': google_reviews_data['reviews'],
+            'google_rating': google_reviews_data['rating'],
+            'google_review_count': google_reviews_data['total_reviews'],
+            'google_maps_url': google_reviews_data['maps_url'],
         },
     )
 

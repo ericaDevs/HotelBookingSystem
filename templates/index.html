@@ -460,30 +460,86 @@
 
 
 
-<!-- SPECIAL GUEST EXPERIENCE & TESTIMONIALS SECTION -->
+<!-- GOOGLE REVIEWS SECTION -->
             <section class="w-full bg-surface-container py-20">
             <div class="max-w-[1280px] mx-auto px-margin-mobile lg:px-margin">
             <!-- Top Title -->
             <div class="text-center max-w-2xl mx-auto mb-space-xl">
-            <span class="font-label-md text-label-md text-secondary uppercase tracking-wider font-semibold">Testimonials</span>
+            <span class="font-label-md text-label-md text-secondary uppercase tracking-wider font-semibold inline-flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+              </svg>
+              Google Reviews
+            </span>
             <h2 class="font-headline-xl text-headline-xl text-on-surface mt-space-xs">
                       Loved by Kenyan & Global Travelers
                     </h2>
+            {% if google_rating %}
+            <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+                      Rated <strong class="text-on-surface">{{ google_rating }} / 5</strong> based on <strong class="text-on-surface">{{ google_review_count }}</strong> verified Google reviews.
+                    </p>
+            {% else %}
             <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
                       Hear firsthand memories created under our sunlit skies and hospitality care.
                     </p>
+            {% endif %}
             </div>
-            <!-- Testimonial Cards Carousel / Grid -->
+            <!-- 3-Card Google Reviews Grid -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-space-xl">
-            <!-- Review 1 -->
+            {% if google_reviews %}
+              {% for review in google_reviews %}
+              <article class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-space-sm">
+                    <div class="flex items-center gap-0.5 text-secondary" aria-label="{{ review.rating }} out of 5 stars">
+                      {% for _ in review.stars %}
+                      <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                      {% endfor %}
+                      {% for _ in review.empty_stars %}
+                      <i data-lucide="star" class="w-4 h-4 text-outline-variant"></i>
+                      {% endfor %}
+                    </div>
+                    <span class="font-body-sm text-body-sm text-outline">Google</span>
+                  </div>
+                  <p class="font-body-md text-body-md text-on-surface-variant italic mb-space-md line-clamp-5">
+                    "{{ review.text }}"
+                  </p>
+                </div>
+                <div class="flex items-center gap-space-sm pt-space-sm border-t border-surface-container">
+                  {% if review.author_photo %}
+                  <img src="{{ review.author_photo }}" alt="{{ review.author_name }}" class="w-10 h-10 rounded-full object-cover" referrerpolicy="no-referrer">
+                  {% else %}
+                  <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center font-bold text-primary">
+                    {{ review.author_initials }}
+                  </div>
+                  {% endif %}
+                  <div>
+                    {% if review.author_url %}
+                    <a href="{{ review.author_url }}" target="_blank" rel="noopener noreferrer" class="font-label-md text-label-md text-on-surface block font-bold hover:underline">{{ review.author_name }}</a>
+                    {% else %}
+                    <span class="font-label-md text-label-md text-on-surface block font-bold">{{ review.author_name }}</span>
+                    {% endif %}
+                    <span class="font-body-sm text-body-sm text-outline">{{ review.relative_time|default:"Google Reviewer" }}</span>
+                  </div>
+                </div>
+              </article>
+              {% endfor %}
+            {% else %}
+            <!-- Fallback Review 1 -->
             <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
             <div>
-            <div class="flex items-center text-secondary mb-space-sm">
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
+            <div class="flex items-center justify-between mb-space-sm">
+            <div class="flex items-center gap-0.5 text-secondary">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="font-body-sm text-body-sm text-outline">Google</span>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant italic mb-space-md">
                           "The arched bridge over the pool is genuinely magical, especially in late afternoon sun. Rooms are exceptionally hygienic, food was fresh, and the staff treat you like royalty."
@@ -499,15 +555,18 @@
             </div>
             </div>
             </div>
-            <!-- Review 2 -->
+            <!-- Fallback Review 2 -->
             <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
             <div>
-            <div class="flex items-center text-secondary mb-space-sm">
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
+            <div class="flex items-center justify-between mb-space-sm">
+            <div class="flex items-center gap-0.5 text-secondary">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="font-body-sm text-body-sm text-outline">Google</span>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant italic mb-space-md">
                           "We hosted our NGO annual strategy summit here for 4 days. The conference acoustics and Wi-Fi speed were flawless. Outstanding service from the banquet team."
@@ -523,15 +582,18 @@
             </div>
             </div>
             </div>
-            <!-- Review 3 -->
+            <!-- Fallback Review 3 -->
             <div class="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
             <div>
-            <div class="flex items-center text-secondary mb-space-sm">
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
-            <i data-lucide="star" class="fill-current" FILL' 1;"></i>
+            <div class="flex items-center justify-between mb-space-sm">
+            <div class="flex items-center gap-0.5 text-secondary">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="font-body-sm text-body-sm text-outline">Google</span>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant italic mb-space-md">
                           "The best hotel in Kitui without question. Serene garden setting, lovely breeze, and the Presidential Suite jacuzzi made our anniversary truly unforgettable."
@@ -547,6 +609,14 @@
             </div>
             </div>
             </div>
+            {% endif %}
+            </div>
+            <!-- Replace href with your hotel's Google Maps reviews URL -->
+            <div class="text-center mb-space-xl">
+              <a href="https://www.google.com.ng/travel/hotels/entity/ChoIncG7pbPt-a2IARoNL2cvMTFnanRkYzZrOBAB/reviews?utm_campaign=sharing&utm_medium=link&utm_source=htls&ts=CAEaIgoCGgASHBIUCgcI6g8QDBgfEgcI6w8QARgBGAEyAhAAOAEqCQoFOgNVU0QaAA&rp=OAHCAhwiGg0AAMZCEhMIyeyFxufqhwMVKhgIBR2xJAlY&ei=ekduaorSFKbflsYPt6zfgQY&sa=X" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-label-md text-label-md font-semibold text-primary hover:underline">
+                Read all reviews on Google
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </a>
             </div>
 
 
