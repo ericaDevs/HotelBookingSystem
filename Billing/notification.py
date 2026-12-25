@@ -171,7 +171,17 @@ def send_guest_notification(guest, event_type, transaction=None, attach_pdf=Fals
             },
             timeout=15,
         )
-        response.raise_for_status()
+        if not response.ok:
+            logger.error(
+                "Brevo rejected email for receipt %s (%s): HTTP %s - %s",
+                receipt.receipt_number,
+                event_type,
+                response.status_code,
+                response.text,
+            )
+            receipt.status = "FAILED"
+            receipt.save(update_fields=["status"])
+            return receipt
     except requests.RequestException:
         logger.exception(
             "Failed to send Brevo email for receipt %s (%s).",
