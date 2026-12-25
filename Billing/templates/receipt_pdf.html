@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <title>Booking receipt | Intercounty Gardens</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f5f2f6; color:#27232a; font-family:Arial, Helvetica, sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f2f6; padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="padding:28px 32px; background-color:#8c519a; color:#ffffff;">
+                <p style="margin:0; font-size:19px; line-height:1.3; font-weight:700; letter-spacing:1px;">INTERCOUNTY GARDENS</p>
+                <p style="margin:5px 0 0; font-size:11px; line-height:1.4; font-weight:600; letter-spacing:2px; text-transform:uppercase;">Hotel &amp; Kitui</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <p style="margin:0 0 8px; color:#8c519a; font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;">Booking receipt</p>
+                <h1 style="margin:0 0 12px; color:#27232a; font-size:26px; line-height:1.25;">Thank you for choosing us, {{ receipt.guest.full_name }}.</h1>
+                <p style="margin:0; color:#625c66; font-size:15px; line-height:1.6;">This receipt confirms the details of your stay at Intercounty Gardens Hotel &amp; Resorts.</p>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:24px; border:1px solid #e8e1eb; border-radius:8px;">
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Receipt number</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">{{ receipt.receipt_number }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Guest</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">{{ receipt.guest.full_name }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Room</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">{{ receipt.guest.room.room_number|default:"To be assigned" }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Check-in</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">{{ receipt.guest.check_in_date|date:"M j, Y" }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Check-out</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">{{ receipt.guest.check_out_date|date:"M j, Y" }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#625c66; font-size:14px;">Amount</td>
+                    <td align="right" style="padding:14px 16px; border-bottom:1px solid #e8e1eb; color:#27232a; font-size:14px; font-weight:700;">KES {{ receipt.amount|floatformat:2 }}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px; color:#625c66; font-size:14px;">Payment status</td>
+                    <td align="right" style="padding:16px; color:#8c519a; font-size:14px; font-weight:700;">
+                      {% if receipt.transaction and receipt.transaction.status == "SUCCESS" %}PAID{% else %}PAY ON ARRIVAL{% endif %}
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:24px 0 0; color:#625c66; font-size:14px; line-height:1.6;">We look forward to welcoming you. If you have any questions about your booking, email <a href="mailto:reservations@intercountyhotels.com" style="color:#8c519a; text-decoration:underline;">reservations@intercountyhotels.com</a>.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 32px; background-color:#f8f6f9; color:#716a75; font-size:12px; line-height:1.6;">
+                Intercounty Gardens Hotel &amp; Resorts · Kitui, Kenya
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
