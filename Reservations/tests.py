@@ -137,7 +137,8 @@ class BookingSubmissionTests(TestCase):
         self.assertEqual(Guests.objects.count(), 0)
         self.assertEqual(PaymentTransaction.objects.count(), 0)
 
-    def test_pay_on_arrival_creates_confirmed_booking_without_gateway_call(self):
+    @patch("Reservations.views.send_guest_notification")
+    def test_pay_on_arrival_creates_confirmed_booking_without_gateway_call(self, mock_notification):
         self.payload["payment_method"] = "Pay on Arrival"
 
         response = self.post_booking(self.payload)
@@ -146,6 +147,11 @@ class BookingSubmissionTests(TestCase):
         guest = Guests.objects.get(pk=response.json()["guest_id"])
         self.assertEqual(guest.booking_status, Guests.BookingStatus.CONFIRMED)
         self.assertFalse(self.mock_gateway.called)
+        mock_notification.assert_called_once_with(
+            guest,
+            "BOOKING CONFIRMED",
+            attach_pdf=True,
+        )
 
     def test_invalid_stay_dates_are_rejected(self):
         self.payload["check_out_date"] = self.payload["check_in_date"]

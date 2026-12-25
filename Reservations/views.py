@@ -18,8 +18,8 @@ from Billing.services import (
     start_payment_for_guest,
 )
 from Properties.models import Rooms
-from .availability import has_room_conflict
-from .models import Guests
+from Reservations.availability import has_room_conflict
+from Reservations.models import Guests
 
 from Billing.notification import send_guest_notification
 
@@ -143,11 +143,11 @@ def bookings(request):
             except ValueError as exc:
                 return JsonResponse({"ok": False, "errors": {"payment_method": [str(exc)]}}, status=400)
 
-        # if Guests.objects.filter(email__iexact=values["email"]).exists():
-        #     return JsonResponse(
-        #         {"ok": False, "errors": {"email": ["A booking already uses this email address."]}},
-        #         status=400,
-        #     )
+        if Guests.objects.filter(email__iexact=values["email"]).exists():
+            return JsonResponse(
+                {"ok": False, "errors": {"email": ["A booking already uses this email address."]}},
+                status=400,
+            )
 
         guest = Guests(
             **values,
