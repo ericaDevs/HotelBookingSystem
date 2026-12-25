@@ -87,7 +87,7 @@ def _generate_pdf_bytes(guest, receipt, transaction=None):
         from weasyprint import HTML
 
         html = render_to_string(
-            "billing/receipt_pdf.html",
+            "receipt_pdf.html",
             {
                 "guest": guest,
                 "receipt": receipt,

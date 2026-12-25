@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from Reservations.models import Guests
 from .models import PaymentTransaction
+from .notification import send_guest_notification
 from .services import (
     PaymentConfigurationError,
     start_payment_for_guest,
@@ -187,6 +188,14 @@ def payhero_callback(request, callback_token):
             _payment_status_cache_key(external_reference),
             failed_status,
             timeout=PAYMENT_STATUS_CACHE_TIMEOUT,
+        )
+
+    if succeeded:
+        send_guest_notification(
+            tx.guest,
+            "PAYMENT RECEIVED",
+            transaction=tx,
+            attach_pdf=True,
         )
 
     return JsonResponse({"status": "received"})

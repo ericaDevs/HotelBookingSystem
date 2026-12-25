@@ -8,7 +8,63 @@ from django.utils import timezone
 
 from Properties.models import Rooms
 from Reservations.models import Guests
-from .models import PaymentTransaction
+from .models import PaymentTransaction, Receipt
+from .notification import send_guest_notification
+
+
+class GuestNotificationTests(TestCase):
+    def setUp(self):
+        self.room = Rooms.objects.create(
+            room_number="N-101",
+            room_category="Standard",
+            price=Decimal("150.00"),
+        )
+        check_in = timezone.localdate() + timedelta(days=2)
+        self.guest = Guests.objects.create(
+            full_name="Email Guest",
+            Id_no="ID-EMAIL",
+            email="email.guest@example.com",
+            phone_number="0712345678",
+            county_of_origin="Kitui",
+            country="Kenya",
+            check_in_date=check_in,
+            check_out_date=check_in + timedelta(days=2),
+            room=self.room,
+        )
+
+    @override_settings(
+        BREVO_API_KEY="test-api-key",
+        BREVO_SENDER_EMAIL="sender@example.com",
+        BREVO_SENDER_NAME="Test Hotel",
+    )
+    @patch("Billing.notification.requests.post")
+    def test_brevo_success_marks_receipt_sent(self, mock_post):
+        mock_post.return_value.raise_for_status.return_value = None
+
+        receipt = send_guest_notification(
+            self.guest,
+            "BOOKING CONFIRMED",
+            attach_pdf=False,
+        )
+
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, "SENT")
+        self.assertIsNotNone(receipt.sent_at)
+        mock_post.assert_called_once()
+        payload = mock_post.call_args.kwargs["json"]
+        self.assertEqual(payload["to"][0]["email"], "email.guest@example.com")
+        self.assertEqual(payload["subject"], "Booking Confirmed - Intercounty Gardens Hotel")
+
+    @override_settings(
+        BREVO_API_KEY="",
+        BREVO_SENDER_EMAIL="",
+    )
+    def test_missing_brevo_configuration_marks_receipt_failed(self):
+        receipt = send_guest_notification(self.guest, "BOOKING CONFIRMED")
+
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, "FAILED")
+        self.assertEqual(Receipt.objects.filter(pk=receipt.pk).count(), 1)
 
 
 @override_settings(
@@ -54,7 +110,8 @@ class PayHeroCallbackTests(TestCase):
             content_type="application/json",
         )
 
-    def test_success_callback_confirms_booking_and_status_endpoint_reports_it(self):
+    @patch("Billing.views.send_guest_notification")
+    def test_success_callback_confirms_booking_and_status_endpoint_reports_it(self, mock_notification):
         response = self.post_callback(
             {
                 "response": {
@@ -71,6 +128,12 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(self.tx.status, "SUCCESS")
         self.assertEqual(self.tx.mpesa_receipt, "QAB123")
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CONFIRMED)
+        mock_notification.assert_called_once()
+        notification_args = mock_notification.call_args
+        self.assertEqual(notification_args.args[0], self.guest)
+        self.assertEqual(notification_args.args[1], "PAYMENT RECEIVED")
+        self.assertEqual(notification_args.kwargs["transaction"], self.tx)
+        self.assertTrue(notification_args.kwargs["attach_pdf"])
 
         status_response = self.client.get(
             f"/payments/status/{self.tx.external_reference}/"
