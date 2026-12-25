@@ -201,3 +201,10 @@ PAYHERO_CALLBACK_TOKEN = os.environ.get("PAYHERO_CALLBACK_TOKEN")
 GOOGLE_PLACES_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY", "").strip()
 GOOGLE_PLACE_ID = os.environ.get("GOOGLE_PLACE_ID", "").strip()
 GOOGLE_REVIEWS_URL = os.environ.get("GOOGLE_REVIEWS_URL", "").strip()
+
+# BREVO EMAIL CONFIGURATION
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "").strip()
+BREVO_SENDER_NAME = os.environ.get(
+    "BREVO_SENDER_NAME", "The Lorot Technologies"
+).strip()
