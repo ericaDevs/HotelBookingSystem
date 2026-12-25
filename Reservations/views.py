@@ -21,6 +21,8 @@ from Properties.models import Rooms
 from .availability import has_room_conflict
 from .models import Guests
 
+from Billing.notification import send_guest_notification
+
 
 def bookings(request):
     if request.method == "POST":
@@ -194,6 +196,10 @@ def bookings(request):
                 },
                 status=502 if payment_status == "FAILED" else 202,
             )
+
+        send_guest_notification(
+            guest, "BOOKING CONFIRMED", attach_pdf=True 
+        )
 
         return JsonResponse(
             {
