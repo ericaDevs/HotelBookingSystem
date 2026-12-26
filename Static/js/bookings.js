@@ -234,7 +234,7 @@
   }
 
   async function pollPaymentStatus(statusUrl) {
-    const attempts = 5;
+    const attempts = 12; // 12 attempts x 5s = 60s timeout
     let statusUnavailable = false;
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
