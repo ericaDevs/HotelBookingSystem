@@ -23,6 +23,10 @@ from Reservations.availability import add_current_availability, has_room_conflic
 from Staff.models import Users
 from Admin.models import Contacts
 
+from django.views.decorators.http import require_POST
+from Billing.notification import send_guest_notification
+from Reservations.models import Guests
+
 
 def admin_required(view_func):
     @wraps(view_func)
@@ -820,3 +824,22 @@ def admin_contacts(request):
         "contact_metrics": metrics,
     }
     return render(request, "admin_portal/contacts.html", context)
+
+
+@admin_required
+@require_POST
+def update_guest_status(request, guest_id, action):
+    guest = get_object_or_404(Guests.objects.select_related("room"), pk=guest.id)
+
+    if action == "check_in" and guest.booking_status == Guests.BookingStatus.CONFIRMED:
+        guest.booking_status = Guests.BookingStatus.CHECKED_IN
+        guest.save(update_fields = ["booking_status"])
+        send_guest_notification(guest, "CHECKING IN")
+
+    elif action == "check_out" and guest.booking_status == Guests.BookingStatus.CHECKED_IN:
+        guest.booking_status = Guests.BookingStatus.CHECKED_OUT
+        guest.save(update_fields = ["booking_status"])
+        send_guest_notification(guest, "CHECKING OUT")
+
+    return redirect("admin_portal:reservations")
+
