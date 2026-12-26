@@ -14,5 +14,5 @@ urlpatterns = [
     path('staff/', views.team_management, name='staff'),
     path('revenue/', views.revenue_management, name='revenue'),
     path('contacts/', views.admin_contacts, name='contacts'),
-    path('reservations/<int:guest_id>/<str:action/>', views.update_guest_status, name = "update_status_update")
+    path('reservations/<int:guest_id>/<str:action>/', views.update_guest_status, name="update_guest_status")
 ]
