@@ -1,3 +1,4 @@
+from typing_extensions import NoExtraItems
 import json
 import hmac
 import re
@@ -11,9 +12,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from Reservations.models import Guests
-from .models import PaymentTransaction
-from .notification import send_guest_notification
-from .services import (
+from Billing.models import PaymentTransaction
+from Billing.notification import send_guest_notification
+from Billing.services import (
     PaymentConfigurationError,
     start_payment_for_guest,
 )
@@ -152,6 +153,10 @@ def payhero_callback(request, callback_token):
         return JsonResponse({"status": "pending"}, status=202)
 
     failed_status = None
+
+    confirmed_guest = None
+    confirmed_tx = None
+
     with transaction.atomic():
         tx = (
             PaymentTransaction.objects.select_for_update()
