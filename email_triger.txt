@@ -1,0 +1,156 @@
+I’m tracing every email-related reference and the view/model path that invokes it.
+
+Search for `send_mail|EmailMessage|EmailBackend|EMAIL_|mail|notification|notify`
+
+Search for `booking|reservation|payment|receipt`
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\HotelSystem\\settings.py"
+}
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\notification.py"
+}
+
+Read , lines 130 to 215
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Reservations\\views.py",
+  "view_range": [
+    130,
+    215
+  ]
+}
+
+Read , lines 150 to 210
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\views.py",
+  "view_range": [
+    150,
+    210
+  ]
+}
+
+Read , lines 55 to 90
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\models.py",
+  "view_range": [
+    55,
+    90
+  ]
+}
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Reservations\\urls.py"
+}
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\urls.py"
+}
+
+Search for `send_guest_notification`
+
+Search for `CHECKING IN|CHECKING OUT`
+
+Read , lines 1 to 130
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Reservations\\views.py",
+  "view_range": [
+    1,
+    130
+  ]
+}
+
+Read , lines 1 to 155
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\views.py",
+  "view_range": [
+    1,
+    155
+  ]
+}
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\HotelSystem\\urls.py"
+}
+
+I found the actual trigger points; I’m checking whether check-in/check-out actions connect to the remaining event types.
+
+Search for `booking_status|CHECKED|CHECK_IN|CHECK_OUT|check.?in|check.?out`
+
+Read 
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Reservations\\models.py"
+}
+
+Read , lines 1 to 55
+Completed with input: {
+  "path": "c:\\Users\\erika\\OneDrive\\Desktop\\System Design and Analysis\\Projects\\Hotel Booking and Reservation System\\HotelSystem\\Billing\\models.py",
+  "view_range": [
+    1,
+    55
+  ]
+}
+
+Search for `EmailField|django.core.mail|send_mail|EmailMessage|BREVO`
+
+## Email trigger flow
+
+Emails are sent through **Brevo**, not Django’s email backend.
+
+### 1. Booking confirmation
+
+When a booking is submitted to `POST /bookings/`:
+
+- **Pay on Arrival**: The booking is immediately saved as `CONFIRMED`, then [send_guest_notification()](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/Reservations/views.py>:200) is called with `"BOOKING CONFIRMED"`.
+
+- **M-Pesa**: The booking is initially saved as `PENDING_PAYMENT`. Email is not sent until the PayHero callback confirms successful payment.
+
+### 2. Payment confirmation
+
+The successful M-Pesa callback is handled in [Billing/views.py](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/Billing/views.py>:198).
+
+After the callback verifies payment:
+
+1. The payment transaction is marked `SUCCESS`.
+2. The guest booking changes to `CONFIRMED`.
+3. [send_guest_notification()](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/Billing/views.py>:199) is called with `"PAYMENT RECEIVED"`.
+4. A PDF receipt is attached.
+
+### 3. Notification implementation
+
+[Billing/notification.py](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/Billing/notification.py>:107) performs these actions:
+
+1. Creates a `Receipt` record with `PENDING` status.
+2. Skips the email if the guest has no email address.
+3. Marks the receipt `FAILED` if the Brevo configuration is missing.
+4. Sends an HTTP POST to Brevo’s API.
+5. Marks the receipt `SENT` if successful.
+6. Marks it `FAILED` if Brevo rejects or the request fails.
+
+The email API call is at [Billing/notification.py](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/Billing/notification.py>:165).
+
+## Required environment variables
+
+Configured in [HotelSystem/settings.py](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/HotelSystem/settings.py>:205):
+
+- `BREVO_API_KEY`
+- `BREVO_SENDER_EMAIL`
+- `BREVO_SENDER_NAME`
+
+The project also defines a Django console email backend in [HotelSystem/settings.py](</Users/erika/OneDrive/Desktop/System Design and Analysis/Projects/Hotel Booking and Reservation System/HotelSystem/HotelSystem/settings.py>:167), but the booking notifications do not use it.
+
+## Receipt event types
+
+The system supports:
+
+- `BOOKING CONFIRMED`
+- `PAYMENT RECEIVED`
+- `CHECKING IN`
+- `CHECKING OUT`
+
+However, only `BOOKING CONFIRMED` and `PAYMENT RECEIVED` currently trigger emails. There are no check-in or check-out notification calls in the project.
