@@ -6,6 +6,8 @@ class Guests(models.Model):
     class BookingStatus(models.TextChoices):
         PENDING_PAYMENT = "PENDING_PAYMENT", "Pending payment"
         CONFIRMED = "CONFIRMED", "Confirmed"
+        CHECKED_IN = "CHECKED_IN", "Check in"
+        CHECKED_OUT = "CHECKED_OUT", "Check out"
         CANCELLED = "CANCELLED", "Cancelled"
 
     full_name = models.CharField(max_length=50)
