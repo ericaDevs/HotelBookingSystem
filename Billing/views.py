@@ -159,7 +159,7 @@ def payhero_callback(request, callback_token):
 
     with transaction.atomic():
         tx = (
-            PaymentTransaction.objects.select_for_update()
+            PaymentTransaction.objects.select_for_update(of=("self",))
             .select_related("guest", "guest__room")
             .filter(external_reference=external_reference)
             .first()
@@ -177,6 +177,8 @@ def payhero_callback(request, callback_token):
             if guest and guest.booking_status == Guests.BookingStatus.PENDING_PAYMENT:
                 guest.booking_status = Guests.BookingStatus.CONFIRMED
                 guest.save(update_fields=["booking_status"])
+                confirmed_guest = guest
+                confirmed_tx = tx
         else:
             failed_status = {
                 "reference": str(tx.external_reference),
