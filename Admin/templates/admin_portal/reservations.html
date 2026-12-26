@@ -190,6 +190,23 @@
                   </td>
                   <td class="px-5 py-3.5 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
+                      
+                      {% if reservation.booking_status == "CONFIRMED" %}
+                        <form method="post" action="{% url 'admin_portal:update_guest_status' reservation.pk 'check_in' %}" class="inline">
+                          {% csrf_token %}
+                          <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                            Check In
+                          </button>
+                        </form>
+                      {% elif reservation.booking_status == "CHECKED_IN" %}
+                        <form method="post" action="{% url 'admin_portal:update_guest_status' reservation.pk 'check_out' %}" class="inline">
+                          {% csrf_token %}
+                          <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                            Check Out
+                          </button>
+                        </form>
+                      {% endif %}
+
                       <button class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 hover:text-indigo-700 cursor-pointer" type="button" data-edit-reservation
                         data-id="{{ reservation.pk }}"
                         data-full-name="{{ reservation.full_name }}"
