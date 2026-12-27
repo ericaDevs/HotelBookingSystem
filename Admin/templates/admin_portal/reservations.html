@@ -193,7 +193,7 @@
                         </button>
                       </form>
                     {% elif reservation.booking_status == "CHECKED_IN" %}
-                      <form method="post" action="{% url 'admin_portal:update_status_update' reservation.pk 'check_out' %}" class="inline">
+                      <form method="post" action="{% url 'admin_portal:update_guest_status' reservation.pk 'check_out' %}" class="inline">
                         {% csrf_token %}
                         <button type="submit"
                           class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer">
