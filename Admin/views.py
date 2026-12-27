@@ -829,7 +829,7 @@ def admin_contacts(request):
 @admin_required
 @require_POST
 def update_guest_status(request, guest_id, action):
-    guest = get_object_or_404(Guests.objects.select_related("room"), pk=guest.id)
+    guest = get_object_or_404(Guests.objects.select_related("room"), pk=guest_id)
 
     if action == "check_in" and guest.booking_status == Guests.BookingStatus.CONFIRMED:
         guest.booking_status = Guests.BookingStatus.CHECKED_IN
