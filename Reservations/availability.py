@@ -1,5 +1,5 @@
 from Properties.models import Rooms
-from .models import Guests
+from Reservations.models import Guests
 
 
 def has_room_conflict(room, check_in_date, check_out_date, exclude_guest_id=None):
@@ -7,7 +7,12 @@ def has_room_conflict(room, check_in_date, check_out_date, exclude_guest_id=None
         room=room,
         check_in_date__lt=check_out_date,
         check_out_date__gt=check_in_date,
-    ).exclude(booking_status=Guests.BookingStatus.CANCELLED)
+    ).exclude(
+        booking_status__in=[
+            Guests.BookingStatus.CANCELLED,
+            Guests.BookingStatus.CHECKED_OUT,
+        ]
+    )
     if exclude_guest_id is not None:
         reservations = reservations.exclude(pk=exclude_guest_id)
     return reservations.exists()
@@ -21,7 +26,10 @@ def add_current_availability(rooms, today):
             check_in_date__lte=today,
             check_out_date__gt=today,
         ).exclude(
-            booking_status=Guests.BookingStatus.CANCELLED
+            booking_status__in=[
+                Guests.BookingStatus.CANCELLED,
+                Guests.BookingStatus.CHECKED_OUT,
+            ]
         ).values_list("room_id", flat=True)
     )
 

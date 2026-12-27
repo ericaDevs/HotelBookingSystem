@@ -333,16 +333,30 @@ def reservation_management(request):
     today = timezone.localdate()
     reservations = Guests.objects.select_related('room').order_by('-check_in_date', '-pk')
     reservation_rows = []
+    in_house_count = 0
+    upcoming_count = 0
+    checked_out_count = 0
     for reservation in reservations:
-        if reservation.check_out_date <= today:
+        if reservation.booking_status == Guests.BookingStatus.CHECKED_OUT:
             status, status_class = 'Checked out', 'neutral'
             filter_status = 'checked-out'
+            checked_out_count += 1
+        elif reservation.booking_status == Guests.BookingStatus.CHECKED_IN:
+            status, status_class = 'In house', ''
+            filter_status = 'in-house'
+            in_house_count += 1
+        elif reservation.check_out_date <= today:
+            status, status_class = 'Checked out', 'neutral'
+            filter_status = 'checked-out'
+            checked_out_count += 1
         elif reservation.check_in_date <= today:
             status, status_class = 'In house', ''
             filter_status = 'in-house'
+            in_house_count += 1
         else:
             status, status_class = 'Upcoming', 'pending'
             filter_status = 'upcoming'
+            upcoming_count += 1
         reservation_rows.append({
             'reservation': reservation,
             'status': status,
@@ -357,14 +371,11 @@ def reservation_management(request):
             'room_category', flat=True
         ).distinct(),
         'today': today,
-        'total_reservations': Guests.objects.count(),
+        'total_reservations': len(reservation_rows),
         'arrivals_today': Guests.objects.filter(check_in_date=today).count(),
-        'in_house': Guests.objects.filter(
-            check_in_date__lte=today,
-            check_out_date__gt=today,
-        ).count(),
-        'upcoming': Guests.objects.filter(check_in_date__gt=today).count(),
-        'checked_out': Guests.objects.filter(check_out_date__lte=today).count(),
+        'in_house': in_house_count,
+        'upcoming': upcoming_count,
+        'checked_out': checked_out_count,
     })
 
 
@@ -834,11 +845,17 @@ def update_guest_status(request, guest_id, action):
     if action == "check_in" and guest.booking_status == Guests.BookingStatus.CONFIRMED:
         guest.booking_status = Guests.BookingStatus.CHECKED_IN
         guest.save(update_fields = ["booking_status"])
+        if guest.room and guest.room.status == Rooms.Status.AVAILABLE:
+            guest.room.status = Rooms.Status.OCCUPIED
+            guest.room.save(update_fields=["status"])
         send_guest_notification(guest, "CHECKING IN")
 
     elif action == "check_out" and guest.booking_status == Guests.BookingStatus.CHECKED_IN:
         guest.booking_status = Guests.BookingStatus.CHECKED_OUT
         guest.save(update_fields = ["booking_status"])
+        if guest.room and guest.room.status in (Rooms.Status.OCCUPIED, Rooms.Status.UNAVAILABLE):
+            guest.room.status = Rooms.Status.AVAILABLE
+            guest.room.save(update_fields=["status"])
         send_guest_notification(guest, "CHECKING OUT")
 
     return redirect("admin_portal:reservations")
