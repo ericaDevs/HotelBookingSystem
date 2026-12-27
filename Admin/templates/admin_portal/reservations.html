@@ -184,7 +184,7 @@
 
                   <td class="px-5 py-3.5 whitespace-nowrap">
                     {% if reservation.booking_status == "CONFIRMED" %}
-                      <form method="post" action="{% url 'admin_portal:update_status_update' reservation.pk 'check_in' %}" class="inline">
+                      <form method="post" action="{% url 'admin_portal:update_guest_status' reservation.pk 'check_in' %}" class="inline">
                         {% csrf_token %}
                         <button type="submit"
                           class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 cursor-pointer">
