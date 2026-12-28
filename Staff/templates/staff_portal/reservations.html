@@ -115,6 +115,7 @@
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Identity</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay dates</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Assigned room</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Check In / Out</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Stay status</th>
             </tr>
           </thead>
@@ -155,10 +156,39 @@
                     {% endif %}
                   </td>
                   <td class="px-5 py-3.5 whitespace-nowrap">
+                    {% if guest.booking_status == "CONFIRMED" %}
+                      <form method="post" action="{% url 'staff:update_guest_status' guest.pk 'check_in' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 cursor-pointer">
+                          <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
+                          Check In
+                        </button>
+                      </form>
+                    {% elif guest.booking_status == "CHECKED_IN" %}
+                      <form method="post" action="{% url 'staff:update_guest_status' guest.pk 'check_out' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer">
+                          <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+                          Check Out
+                        </button>
+                      </form>
+                    {% elif guest.booking_status == "PENDING_PAYMENT" %}
+                      <span class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">Pending payment</span>
+                    {% elif guest.booking_status == "CANCELLED" %}
+                      <span class="inline-flex items-center rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700">Cancelled</span>
+                    {% else %}
+                      <span class="inline-flex items-center rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-500">Completed</span>
+                    {% endif %}
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
                     {% if row.status_key == 'in-house' %}
                       <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ row.status }}</span>
                     {% elif row.status_key == 'upcoming' %}
                       <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">{{ row.status }}</span>
+                    {% elif row.status_key == 'cancelled' %}
+                      <span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">{{ row.status }}</span>
+                    {% elif row.status_key == 'pending-payment' %}
+                      <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ row.status }}</span>
                     {% else %}
                       <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">{{ row.status }}</span>
                     {% endif %}
@@ -167,11 +197,11 @@
               {% endwith %}
             {% empty %}
               <tr>
-                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="6">No reservation records have been saved yet.</td>
+                <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="7">No reservation records have been saved yet.</td>
               </tr>
             {% endfor %}
             <tr id="staff-reservation-empty" hidden>
-              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="6">No reservations match these filters.</td>
+              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="7">No reservations match these filters.</td>
             </tr>
           </tbody>
         </table>
@@ -269,7 +299,7 @@
             row.dataset.checkIn,
             row.dataset.checkOut,
             cells[4].innerText.trim(),
-            cells[5].innerText.trim(),
+            cells[6].innerText.trim(),
           ];
         });
         const csv = [header, ...records].map((record) => record.map(csvValue).join(',')).join('\r\n');
