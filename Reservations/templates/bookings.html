@@ -107,175 +107,6 @@
         display: none;
       }
     </style>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script id="tailwind-config">
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            colors: {
-              secondary: "#b2273d",
-              "secondary-fixed": "#ffdada",
-              outline: "#7f737f",
-              surface: "#f9f9ff",
-              "surface-dim": "#cfdaf2",
-              "on-primary-fixed-variant": "#672f76",
-              "on-error-container": "#93000a",
-              "tertiary-container": "#3c725b",
-              "outline-variant": "#d1c2cf",
-              "surface-container-lowest": "#ffffff",
-              "secondary-fixed-dim": "#ffb3b6",
-              "surface-bright": "#f9f9ff",
-              primary: "#713980",
-              tertiary: "#215944",
-              "surface-container": "#e7eeff",
-              "on-tertiary-fixed-variant": "#16503b",
-              "on-surface": "#111c2d",
-              "on-error": "#ffffff",
-              "on-primary-fixed": "#340043",
-              "primary-fixed": "#fcd7ff",
-              "on-primary": "#ffffff",
-              "on-surface-variant": "#4e444e",
-              "on-tertiary-fixed": "#002115",
-              "primary-container": "#8c519a",
-              "on-secondary-fixed-variant": "#900628",
-              "surface-variant": "#d8e3fb",
-              "surface-container-high": "#dee8ff",
-              "on-primary-container": "#fedeff",
-              "inverse-on-surface": "#ecf1ff",
-              "surface-container-highest": "#d8e3fb",
-              "on-secondary-container": "#640018",
-              error: "#ba1a1a",
-              "surface-tint": "#814790",
-              "on-tertiary-container": "#baf4d8",
-              "error-container": "#ffdad6",
-              "tertiary-fixed-dim": "#9ad3b7",
-              "tertiary-fixed": "#b5efd3",
-              "primary-fixed-dim": "#f2afff",
-              background: "#f9f9ff",
-              "inverse-primary": "#f2afff",
-              "secondary-container": "#fe5f70",
-              "on-secondary": "#ffffff",
-              "surface-container-low": "#f0f3ff",
-              "on-background": "#111c2d",
-              "inverse-surface": "#263143",
-              "on-tertiary": "#ffffff",
-              "on-secondary-fixed": "#40000c",
-            },
-            borderRadius: {
-              DEFAULT: "0.25rem",
-              lg: "0.5rem",
-              xl: "0.75rem",
-              full: "9999px",
-            },
-            spacing: {
-              "space-xs": "0.25rem",
-              gutter: "1.5rem",
-              margin: "3rem",
-              "gutter-mobile": "1rem",
-              "space-sm": "0.5rem",
-              "space-md": "1rem",
-              "space-lg": "1.5rem",
-              "margin-mobile": "1.25rem",
-              "space-xl": "2.5rem",
-            },
-            fontFamily: {
-              "headline-xl-mobile": ["Figtree"],
-              "headline-xl": ["Figtree"],
-              "headline-md": ["Figtree"],
-              "headline-sm": ["Figtree"],
-              "label-md": ["Figtree"],
-              "headline-lg": ["Figtree"],
-              "body-md": ["Figtree"],
-              "label-lg": ["Figtree"],
-              "display-lg-mobile": ["Figtree"],
-              "body-lg": ["Figtree"],
-              "body-sm": ["Figtree"],
-              "label-sm": ["Figtree"],
-              "display-lg": ["Figtree"],
-            },
-            fontSize: {
-              "headline-xl-mobile": [
-                "28px",
-                {
-                  lineHeight: "36px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "700",
-                },
-              ],
-              "headline-xl": [
-                "40px",
-                {
-                  lineHeight: "48px",
-                  letterSpacing: "-0.02em",
-                  fontWeight: "700",
-                },
-              ],
-              "headline-md": [
-                "24px",
-                { lineHeight: "32px", fontWeight: "600" },
-              ],
-              "headline-sm": [
-                "20px",
-                { lineHeight: "28px", fontWeight: "600" },
-              ],
-              "label-md": [
-                "14px",
-                {
-                  lineHeight: "18px",
-                  letterSpacing: "0.02em",
-                  fontWeight: "600",
-                },
-              ],
-              "headline-lg": [
-                "32px",
-                {
-                  lineHeight: "40px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "600",
-                },
-              ],
-              "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-              "label-lg": [
-                "16px",
-                {
-                  lineHeight: "20px",
-                  letterSpacing: "0.01em",
-                  fontWeight: "600",
-                },
-              ],
-              "display-lg-mobile": [
-                "36px",
-                {
-                  lineHeight: "44px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "700",
-                },
-              ],
-              "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
-              "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-              "label-sm": [
-                "12px",
-                {
-                  lineHeight: "16px",
-                  letterSpacing: "0.03em",
-                  fontWeight: "500",
-                },
-              ],
-              "display-lg": [
-                "56px",
-                {
-                  lineHeight: "64px",
-                  letterSpacing: "-0.02em",
-                  fontWeight: "700",
-                },
-              ],
-            },
-          },
-        },
-      };
-    </script>
-  
 {% endblock %}
 
 {% block main %}
@@ -422,10 +253,10 @@
                       <input
                         class="w-full px-space-md bg-transparent text-on-surface font-body-md text-body-md focus:outline-none"
                         id="guest-phone"
-                        placeholder="0712 345 678"
+                        placeholder="+254 712 345 678"
                         type="tel"
                         name="phone_number"
-                        maxlength="10"
+                        maxlength="15"
                         required
                       />
                     </div>
@@ -521,7 +352,7 @@
                     <h2
                       class="font-headline-sm text-headline-sm text-on-surface"
                     >
-                      3. Payment Method
+                      2. Payment Method
                     </h2>
                   </div>
                   <div
@@ -779,27 +610,49 @@
             >
               <!-- Selected room from the inventory -->
               <div class="bg-surface-container-lowest rounded-xl shadow-lg p-space-md lg:p-space-lg flex flex-col gap-space-md">
-                <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Room Selection</h2>
+                <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Room &amp; Stay Summary</h2>
                 {% if rooms %}
-                <form method="get" action="{% url 'bookings' %}" class="flex flex-col gap-space-sm">
+                <div class="flex flex-col gap-space-sm">
                   <label class="font-label-sm text-label-sm text-on-surface-variant" for="selected-room">Choose an available room</label>
-                  <select class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface" id="selected-room" name="room">
+                  <select class="w-full h-12 px-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30" id="selected-room">
                     <option value="" disabled {% if not selected_room %}selected{% endif %}>Choose a room</option>
                     {% for room in rooms %}
-                    <option value="{{ room.pk }}" data-price="{{ room.price }}" {% if selected_room and selected_room.pk == room.pk %}selected{% endif %}>Room {{ room.room_number }} - {{ room.room_category }}</option>
+                    <option
+                      value="{{ room.pk }}"
+                      data-price="{{ room.price }}"
+                      data-category="{{ room.room_category }}"
+                      data-room-number="{{ room.room_number }}"
+                      data-beds="{{ room.beds }}"
+                      data-adults="{{ room.adults }}"
+                      {% if selected_room and selected_room.pk == room.pk %}selected{% endif %}
+                    >Room {{ room.room_number }} - {{ room.room_category }} (KES {{ room.price|floatformat:0 }}/night)</option>
                     {% endfor %}
                   </select>
-                  <button class="w-full py-space-sm px-space-md rounded-full bg-secondary text-on-secondary font-label-md text-label-md font-semibold" type="submit">Select Room</button>
-                </form>
-                {% if selected_room %}
-                <div class="p-space-md rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
-                  <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">{{ selected_room.room_category }}</h3>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">Room {{ selected_room.room_number }}</p>
-                  <p class="font-headline-md text-headline-md font-bold text-secondary">KES {{ selected_room.price|floatformat:2 }} <span class="font-body-sm text-body-sm font-normal text-on-surface-variant">/ night</span></p>
                 </div>
-                {% else %}
-                <p class="font-body-sm text-body-sm text-on-surface-variant">Select a room to view its nightly rate.</p>
-                {% endif %}
+                <div id="room-summary-card" class="p-space-md rounded-lg bg-surface-container-low flex flex-col gap-space-xs {% if not selected_room %}hidden{% endif %}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 id="summary-room-category" class="font-headline-sm text-headline-sm font-bold text-on-surface">{% if selected_room %}{{ selected_room.room_category }}{% endif %}</h3>
+                      <p id="summary-room-number" class="font-body-sm text-body-sm text-on-surface-variant">{% if selected_room %}Room {{ selected_room.room_number }}{% endif %}</p>
+                    </div>
+                    <span id="summary-room-capacity" class="rounded-full bg-primary-fixed px-2.5 py-0.5 font-label-sm text-label-sm text-on-primary-fixed">
+                      {% if selected_room %}{{ selected_room.beds }} bed · {{ selected_room.adults }} adults{% endif %}
+                    </span>
+                  </div>
+                  <div class="mt-2 pt-2 border-t border-outline-variant/40 flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+                    <span>Nightly rate</span>
+                    <strong id="summary-nightly-rate" class="text-on-surface">{% if selected_room %}KES {{ selected_room.price|floatformat:2 }}{% endif %}</strong>
+                  </div>
+                  <div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+                    <span>Stay duration</span>
+                    <strong id="summary-nights" class="text-on-surface">1 night</strong>
+                  </div>
+                  <div class="mt-1 pt-2 border-t border-outline-variant/40 flex items-baseline justify-between">
+                    <span class="font-label-md text-label-md text-on-surface">Estimated Total</span>
+                    <strong id="summary-total-price" class="font-headline-md text-headline-md font-bold text-secondary"></strong>
+                  </div>
+                </div>
+                <p id="room-summary-empty" class="font-body-sm text-body-sm text-on-surface-variant {% if selected_room %}hidden{% endif %}">Select a room above to see your stay breakdown and total cost.</p>
                 {% else %}
                 <p class="font-body-sm text-body-sm text-on-surface-variant">No rooms are currently available.</p>
                 {% endif %}
@@ -859,7 +712,7 @@
             </div>
           </div>
         </section>
-        <!-- Interactive Modal / Overlay Simulation for M-Pesa STK Trigger -->
+        <!-- Booking Status Feedback Modal -->
         <div
           id="booking-feedback"
           class="booking-feedback-overlay"
@@ -876,67 +729,11 @@
             </div>
             <h2 id="booking-feedback-title" class="text-xl font-bold text-[#4c1d5b]">Processing</h2>
             <p id="booking-feedback-message" role="status" aria-live="polite"></p>
-            <button id="booking-feedback-close" class="booking-feedback-close" type="button">Close</button>
+            <div class="flex items-center justify-center gap-3">
+              <button id="booking-feedback-retry" class="booking-feedback-close hidden bg-tertiary hover:bg-tertiary-container" type="button">Check status again</button>
+              <button id="booking-feedback-close" class="booking-feedback-close" type="button">Close</button>
+            </div>
           </section>
-        </div>
-        <div
-          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-space-md"
-          id="payment-modal"
-        >
-          <div
-            class="bg-surface-container-lowest max-w-md w-full rounded-2xl p-space-xl shadow-2xl flex flex-col items-center text-center gap-space-md"
-          >
-            <div
-              class="w-16 h-16 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary"
-            >
-              <i data-lucide="smartphone-charging" class="text-3xl animate-pulse"></i>
-            </div>
-            <div>
-              <h4
-                class="font-headline-md text-headline-md font-bold text-on-surface"
-              >
-                STK Push Sent!
-              </h4>
-              <p class="font-body-md text-body-md text-on-surface-variant mt-1">
-                Please check your phone (+254 722 458 912) and enter your M-Pesa
-                Secret PIN to continue your reservation.
-              </p>
-            </div>
-            <div
-              class="w-full bg-surface-container-low p-space-md rounded-lg flex items-center justify-between font-label-md text-label-md"
-            >
-              <span class="text-outline">Paybill: <strong>522522</strong></span>
-              <span class="text-primary font-bold">Ref: ICHK-RES781</span>
-            </div>
-            <button
-              class="w-full py-space-sm rounded-full bg-secondary text-on-secondary font-label-md text-label-md font-bold"
-              onclick="
-                document
-                  .getElementById('payment-modal')
-                  .classList.add('hidden');
-                document
-                  .getElementById('payment-modal')
-                  .classList.remove('flex');
-              "
-              type="button"
-            >
-              I Have Entered My PIN
-            </button>
-            <button
-              class="font-label-sm text-label-sm text-outline hover:text-on-surface"
-              onclick="
-                document
-                  .getElementById('payment-modal')
-                  .classList.add('hidden');
-                document
-                  .getElementById('payment-modal')
-                  .classList.remove('flex');
-              "
-              type="button"
-            >
-              Cancel or Use Another Phone
-            </button>
-          </div>
         </div>
         <script src="{% static 'js/bookings.js' %}" defer></script>
       </div>
