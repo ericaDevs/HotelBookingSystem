@@ -1,7 +1,7 @@
-from typing_extensions import NoExtraItems
-import json
 import hmac
+import json
 import re
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.core.cache import cache
@@ -12,11 +12,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from Reservations.models import Guests
-from Billing.models import PaymentTransaction
+from Staff.models import Users
+from Billing.models import Payments, PaymentTransaction
 from Billing.notification import send_guest_notification
 from Billing.services import (
     PaymentConfigurationError,
     start_payment_for_guest,
+    verify_payment_token,
 )
 
 PAYMENT_STATUS_CACHE_TIMEOUT = 60 * 60 * 24
@@ -56,6 +58,20 @@ def _payment_response(tx, status, status_code=202):
 
 
 
+def _is_authorized_for_payment(request, guest_id, token):
+    if verify_payment_token(token, guest_id):
+        return True
+    pending_ids = request.session.get("pending_booking_ids", [])
+    if isinstance(pending_ids, list) and guest_id in pending_ids:
+        return True
+    for session_key in ("admin_user_id", "staff_user_id"):
+        user_id = request.session.get(session_key)
+        if isinstance(user_id, int) and not isinstance(user_id, bool):
+            if Users.objects.filter(pk=user_id).exists():
+                return True
+    return False
+
+
 # INITIATE STK PUSH
 @require_POST
 def initiate_stk_push(request):
@@ -72,7 +88,11 @@ def initiate_stk_push(request):
     ):
         return JsonResponse({"error": "A valid booking ID is required."}, status=400)
 
-    guest = Guests.objects.select_related("room").filter(pk=int(guest_id)).first()
+    guest_id_int = int(guest_id)
+    if not _is_authorized_for_payment(request, guest_id_int, payload.get("payment_token")):
+        return JsonResponse({"error": "Payment authorization is required."}, status=403)
+
+    guest = Guests.objects.select_related("room").filter(pk=guest_id_int).first()
     if guest is None:
         return JsonResponse({"error": "Booking not found."}, status=404)
 
@@ -137,23 +157,18 @@ def payhero_callback(request, callback_token):
     )
     
     
-    # Validate the callback amount against the expected payment amount
     callback_amount = response_data.get("Amount", response_data.get("amount"))
+    parsed_callback_amount = None
     if callback_amount is not None:
         try:
-            if int(callback_amount) != int(
-                PaymentTransaction.objects.get(
-                    external_reference=external_reference,
-                ).amount
-            ):
-                return JsonResponse({"error": "Payment amount does not match."}, status=400)
-        except (PaymentTransaction.DoesNotExist, TypeError, ValueError):
+            parsed_callback_amount = Decimal(str(callback_amount))
+        except (InvalidOperation, TypeError, ValueError):
             return JsonResponse({"error": "Invalid callback amount or reference."}, status=400)
+
     if not succeeded and not failed:
         return JsonResponse({"status": "pending"}, status=202)
 
     failed_status = None
-
     confirmed_guest = None
     confirmed_tx = None
 
@@ -166,6 +181,8 @@ def payhero_callback(request, callback_token):
         )
         if tx is None:
             return JsonResponse({"error": "Payment reference not found."}, status=404)
+        if parsed_callback_amount is not None and parsed_callback_amount != Decimal(tx.amount):
+            return JsonResponse({"error": "Payment amount does not match."}, status=400)
         if tx.status != "PENDING":
             return JsonResponse({"status": "already processed"})
 
@@ -179,6 +196,17 @@ def payhero_callback(request, callback_token):
                 guest.save(update_fields=["booking_status"])
                 confirmed_guest = guest
                 confirmed_tx = tx
+            if guest:
+                Payments.objects.get_or_create(
+                    transaction=tx,
+                    defaults={
+                        "phone_number": tx.phone_number[:15],
+                        "amount": Decimal(tx.amount),
+                        "payment_method": "M-Pesa",
+                        "guest": guest,
+                        "category": tx.category,
+                    },
+                )
         else:
             failed_status = {
                 "reference": str(tx.external_reference),
@@ -197,11 +225,11 @@ def payhero_callback(request, callback_token):
             timeout=PAYMENT_STATUS_CACHE_TIMEOUT,
         )
 
-    if succeeded:
+    if confirmed_guest and confirmed_tx:
         send_guest_notification(
-            tx.guest,
+            confirmed_guest,
             "PAYMENT RECEIVED",
-            transaction=tx,
+            transaction=confirmed_tx,
             attach_pdf=True,
         )
 

@@ -6,9 +6,32 @@ from urllib.parse import urlsplit
 
 import requests
 from django.conf import settings
+from django.core import signing
 from django.db import transaction as db_transaction
 
 from .models import PaymentTransaction
+
+
+PAYMENT_TOKEN_SALT = "billing.initiate_stk"
+PAYMENT_TOKEN_MAX_AGE = 60 * 60  # 1 hour
+
+
+def create_payment_token(guest_id):
+    return signing.dumps({"guest_id": int(guest_id)}, salt=PAYMENT_TOKEN_SALT)
+
+
+def verify_payment_token(token, guest_id):
+    if not isinstance(token, str) or not token:
+        return False
+    try:
+        data = signing.loads(
+            token,
+            salt=PAYMENT_TOKEN_SALT,
+            max_age=PAYMENT_TOKEN_MAX_AGE,
+        )
+    except signing.BadSignature:
+        return False
+    return isinstance(data, dict) and data.get("guest_id") == int(guest_id)
 
 
 logger = logging.getLogger(__name__)

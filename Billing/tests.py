@@ -8,8 +8,9 @@ from django.utils import timezone
 
 from Properties.models import Rooms
 from Reservations.models import Guests
-from .models import PaymentTransaction, Receipt
+from .models import Payments, PaymentTransaction, Receipt
 from .notification import send_guest_notification
+from .services import create_payment_token
 
 
 class GuestNotificationTests(TestCase):
@@ -128,6 +129,9 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(self.tx.status, "SUCCESS")
         self.assertEqual(self.tx.mpesa_receipt, "QAB123")
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.CONFIRMED)
+        ledger_payment = Payments.objects.get(transaction=self.tx)
+        self.assertEqual(ledger_payment.amount, Decimal("241.00"))
+        self.assertEqual(ledger_payment.payment_method, "M-Pesa")
         mock_notification.assert_called_once()
         notification_args = mock_notification.call_args
         self.assertEqual(notification_args.args[0], self.guest)
@@ -234,6 +238,7 @@ class PayHeroCallbackTests(TestCase):
                 {
                     "guest_id": self.guest.pk,
                     "phone_number": "0712345678",
+                    "payment_token": create_payment_token(self.guest.pk),
                     "amount": 1,
                 }
             ),
@@ -246,6 +251,21 @@ class PayHeroCallbackTests(TestCase):
         self.assertEqual(mock_post.call_args.kwargs["json"]["amount"], 241)
         self.guest.refresh_from_db()
         self.assertEqual(self.guest.booking_status, Guests.BookingStatus.PENDING_PAYMENT)
+
+    def test_pay_endpoint_rejects_unauthorized_requests(self):
+        response = self.client.post(
+            "/payments/pay/",
+            data=json.dumps(
+                {
+                    "guest_id": self.guest.pk,
+                    "phone_number": "0712345678",
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Guests.objects.filter(pk=self.guest.pk).exists())
 
     @patch("Billing.services.requests.post")
     def test_payhero_rejection_is_logged_without_exposing_customer_phone(self, mock_post):
@@ -265,6 +285,7 @@ class PayHeroCallbackTests(TestCase):
                     {
                         "guest_id": self.guest.pk,
                         "phone_number": "0712345678",
+                        "payment_token": create_payment_token(self.guest.pk),
                     }
                 ),
                 content_type="application/json",
