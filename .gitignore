@@ -1,0 +1,6 @@
+db.sqlite3
+.venv
+.env
+node_modules
+.gitignore
+__pycache__/
