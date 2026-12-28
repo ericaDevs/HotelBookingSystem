@@ -12,13 +12,17 @@ from django.utils.dateparse import parse_date
 
 from Billing.services import (
     PaymentConfigurationError,
+    create_payment_token,
     ensure_payhero_configured,
     normalize_mpesa_phone,
     payment_amount_for_guest,
     start_payment_for_guest,
 )
 from Properties.models import Rooms
-from Reservations.availability import has_room_conflict
+from Reservations.availability import (
+    available_rooms_for_dates,
+    has_room_conflict,
+)
 from Reservations.models import Guests
 
 from Billing.notification import send_guest_notification
@@ -88,14 +92,15 @@ def bookings(request):
             errors["check_out_date"] = ["Check-out must be after check-in."]
 
         room_id = payload.get("room")
+        room = None
         if (
             not isinstance(room_id, (str, int))
+            or isinstance(room_id, bool)
             or not str(room_id).isdecimal()
             or len(str(room_id)) > 19
             or int(room_id) > 9223372036854775807
         ):
             errors["room"] = ["Select an available room."]
-            room = None
         else:
             room = Rooms.objects.filter(
                 pk=int(room_id),
@@ -143,12 +148,6 @@ def bookings(request):
             except ValueError as exc:
                 return JsonResponse({"ok": False, "errors": {"payment_method": [str(exc)]}}, status=400)
 
-        if Guests.objects.filter(email__iexact=values["email"]).exists():
-            return JsonResponse(
-                {"ok": False, "errors": {"email": ["A booking already uses this email address."]}},
-                status=400,
-            )
-
         guest = Guests(
             **values,
             check_in_date=check_in,
@@ -173,10 +172,37 @@ def bookings(request):
             return JsonResponse({"ok": False, "errors": errors}, status=400)
 
         with transaction.atomic():
+            locked_room = (
+                Rooms.objects.select_for_update()
+                .filter(pk=room.pk, status=Rooms.Status.AVAILABLE)
+                .first()
+            )
+            if locked_room is None:
+                return JsonResponse(
+                    {"ok": False, "errors": {"room": ["The selected room is not available."]}},
+                    status=400,
+                )
+            if has_room_conflict(locked_room, check_in, check_out):
+                return JsonResponse(
+                    {
+                        "ok": False,
+                        "errors": {
+                            "room": ["The selected room is already reserved for part of those dates."]
+                        },
+                    },
+                    status=409,
+                )
+            guest.room = locked_room
             guest.save()
 
         if payment_method == "M-Pesa":
+            guest_pk = guest.pk
             tx, payment_status = start_payment_for_guest(guest, mpesa_phone)
+            if payment_status != "FAILED" and guest.pk is not None:
+                pending_ids = list(request.session.get("pending_booking_ids", []))
+                if guest.pk not in pending_ids:
+                    pending_ids.append(guest.pk)
+                    request.session["pending_booking_ids"] = pending_ids[-10:]
             return JsonResponse(
                 {
                     "ok": payment_status != "FAILED",
@@ -185,8 +211,13 @@ def bookings(request):
                         if payment_status == "FAILED"
                         else "Payment is not confirmed yet."
                     ),
-                    "guest_id": guest.pk,
+                    "guest_id": guest_pk if payment_status == "FAILED" else guest.pk,
                     "payment_status": payment_status,
+                    "payment_token": (
+                        create_payment_token(guest.pk)
+                        if payment_status != "FAILED" and guest.pk is not None
+                        else None
+                    ),
                     "reference": str(tx.external_reference),
                     "amount": tx.amount,
                     "status_url": reverse(
@@ -214,16 +245,6 @@ def bookings(request):
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET", "POST"])
 
-    rooms = Rooms.objects.filter(
-        status=Rooms.Status.AVAILABLE,
-    ).order_by("room_number")
-    selected_room = None
-    room_id = request.GET.get("room")
-    if room_id:
-        if not room_id.isdecimal():
-            raise Http404
-        selected_room = get_object_or_404(rooms, pk=int(room_id))
-
     today = timezone.localdate()
     check_in_date = parse_date(request.GET.get("check_in_date", ""))
     if check_in_date is None or check_in_date < today:
@@ -231,6 +252,19 @@ def bookings(request):
     check_out_date = parse_date(request.GET.get("check_out_date", ""))
     if check_out_date is None or check_out_date <= check_in_date:
         check_out_date = check_in_date + timedelta(days=3)
+
+    rooms = available_rooms_for_dates(check_in_date, check_out_date)
+    selected_room = None
+    room_id = request.GET.get("room")
+    if room_id:
+        if not room_id.isdecimal():
+            raise Http404
+        selected_room = get_object_or_404(
+            Rooms.objects.filter(status=Rooms.Status.AVAILABLE),
+            pk=int(room_id),
+        )
+        if not rooms.filter(pk=selected_room.pk).exists():
+            selected_room = None
 
     return render(
         request,

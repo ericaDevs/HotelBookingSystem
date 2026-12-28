@@ -162,7 +162,7 @@ class BookingSubmissionTests(TestCase):
         self.assertIn("check_out_date", response.json()["errors"])
         self.assertEqual(Guests.objects.count(), 0)
 
-    def test_duplicate_email_is_rejected_by_model_validation(self):
+    def test_returning_guest_can_book_with_same_email_for_non_overlapping_dates(self):
         Guests.objects.create(
             full_name="Existing Guest",
             Id_no="ID-999",
@@ -177,9 +177,8 @@ class BookingSubmissionTests(TestCase):
 
         response = self.post_booking(self.payload)
 
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("email", response.json()["errors"])
-        self.assertEqual(Guests.objects.count(), 1)
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(Guests.objects.filter(email="ada@example.com").count(), 2)
 
     def test_unavailable_room_is_rejected(self):
         self.room.status = Rooms.Status.UNAVAILABLE
