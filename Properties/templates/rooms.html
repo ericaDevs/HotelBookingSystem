@@ -25,175 +25,6 @@
         display: none;
       }
     </style>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script id="tailwind-config">
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            colors: {
-              secondary: "#b2273d",
-              "secondary-fixed": "#ffdada",
-              outline: "#7f737f",
-              surface: "#f9f9ff",
-              "surface-dim": "#cfdaf2",
-              "on-primary-fixed-variant": "#672f76",
-              "on-error-container": "#93000a",
-              "tertiary-container": "#3c725b",
-              "outline-variant": "#d1c2cf",
-              "surface-container-lowest": "#ffffff",
-              "secondary-fixed-dim": "#ffb3b6",
-              "surface-bright": "#f9f9ff",
-              primary: "#713980",
-              tertiary: "#215944",
-              "surface-container": "#e7eeff",
-              "on-tertiary-fixed-variant": "#16503b",
-              "on-surface": "#111c2d",
-              "on-error": "#ffffff",
-              "on-primary-fixed": "#340043",
-              "primary-fixed": "#fcd7ff",
-              "on-primary": "#ffffff",
-              "on-surface-variant": "#4e444e",
-              "on-tertiary-fixed": "#002115",
-              "primary-container": "#8c519a",
-              "on-secondary-fixed-variant": "#900628",
-              "surface-variant": "#d8e3fb",
-              "surface-container-high": "#dee8ff",
-              "on-primary-container": "#fedeff",
-              "inverse-on-surface": "#ecf1ff",
-              "surface-container-highest": "#d8e3fb",
-              "on-secondary-container": "#640018",
-              error: "#ba1a1a",
-              "surface-tint": "#814790",
-              "on-tertiary-container": "#baf4d8",
-              "error-container": "#ffdad6",
-              "tertiary-fixed-dim": "#9ad3b7",
-              "tertiary-fixed": "#b5efd3",
-              "primary-fixed-dim": "#f2afff",
-              background: "#f9f9ff",
-              "inverse-primary": "#f2afff",
-              "secondary-container": "#fe5f70",
-              "on-secondary": "#ffffff",
-              "surface-container-low": "#f0f3ff",
-              "on-background": "#111c2d",
-              "inverse-surface": "#263143",
-              "on-tertiary": "#ffffff",
-              "on-secondary-fixed": "#40000c",
-            },
-            borderRadius: {
-              DEFAULT: "0.25rem",
-              lg: "0.5rem",
-              xl: "0.75rem",
-              full: "9999px",
-            },
-            spacing: {
-              "space-xs": "0.25rem",
-              gutter: "1.5rem",
-              margin: "3rem",
-              "gutter-mobile": "1rem",
-              "space-sm": "0.5rem",
-              "space-md": "1rem",
-              "space-lg": "1.5rem",
-              "margin-mobile": "1.25rem",
-              "space-xl": "2.5rem",
-            },
-            fontFamily: {
-              "headline-xl-mobile": ["Figtree"],
-              "headline-xl": ["Figtree"],
-              "headline-md": ["Figtree"],
-              "headline-sm": ["Figtree"],
-              "label-md": ["Figtree"],
-              "headline-lg": ["Figtree"],
-              "body-md": ["Figtree"],
-              "label-lg": ["Figtree"],
-              "display-lg-mobile": ["Figtree"],
-              "body-lg": ["Figtree"],
-              "body-sm": ["Figtree"],
-              "label-sm": ["Figtree"],
-              "display-lg": ["Figtree"],
-            },
-            fontSize: {
-              "headline-xl-mobile": [
-                "28px",
-                {
-                  lineHeight: "36px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "700",
-                },
-              ],
-              "headline-xl": [
-                "40px",
-                {
-                  lineHeight: "48px",
-                  letterSpacing: "-0.02em",
-                  fontWeight: "700",
-                },
-              ],
-              "headline-md": [
-                "24px",
-                { lineHeight: "32px", fontWeight: "600" },
-              ],
-              "headline-sm": [
-                "20px",
-                { lineHeight: "28px", fontWeight: "600" },
-              ],
-              "label-md": [
-                "14px",
-                {
-                  lineHeight: "18px",
-                  letterSpacing: "0.02em",
-                  fontWeight: "600",
-                },
-              ],
-              "headline-lg": [
-                "32px",
-                {
-                  lineHeight: "40px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "600",
-                },
-              ],
-              "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-              "label-lg": [
-                "16px",
-                {
-                  lineHeight: "20px",
-                  letterSpacing: "0.01em",
-                  fontWeight: "600",
-                },
-              ],
-              "display-lg-mobile": [
-                "36px",
-                {
-                  lineHeight: "44px",
-                  letterSpacing: "-0.01em",
-                  fontWeight: "700",
-                },
-              ],
-              "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
-              "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-              "label-sm": [
-                "12px",
-                {
-                  lineHeight: "16px",
-                  letterSpacing: "0.03em",
-                  fontWeight: "500",
-                },
-              ],
-              "display-lg": [
-                "56px",
-                {
-                  lineHeight: "64px",
-                  letterSpacing: "-0.02em",
-                  fontWeight: "700",
-                },
-              ],
-            },
-          },
-        },
-      };
-    </script>
-  
 {% endblock %}
 
 {% block main %}
@@ -313,9 +144,14 @@
               {% for room in rooms %}
               <article class="group bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/20 shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col" data-category="{{ room.room_category|slugify }}" data-price="{{ room.price }}" data-room="{{ room.room_number }}">
                 <a class="block w-full aspect-[16/10] bg-surface-container overflow-hidden" href="{% url 'per_room' room.pk %}" aria-label="View Room {{ room.room_number }} details">
-                  {% with cover=room.images.first %}
-                    {% if cover %}<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}">
-                    {% else %}<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room">{% endif %}
+                  {% with images=room.images.all %}
+                    {% if images %}
+                      {% with cover=images.0 %}
+                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}" loading="lazy">
+                      {% endwith %}
+                    {% else %}
+                      <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room" loading="lazy">
+                    {% endif %}
                   {% endwith %}
                 </a>
                 <div class="p-space-lg flex flex-col flex-1">
@@ -387,6 +223,7 @@
               {% empty %}
               <p class="col-span-full text-center font-body-md text-body-md text-on-surface-variant">No rooms are currently available.</p>
               {% endfor %}
+              <p id="rooms-filter-empty" class="hidden col-span-full text-center py-space-xl font-body-md text-body-md text-on-surface-variant">No rooms match the selected filters.</p>
             </div>
           </div>
         </section>
@@ -565,6 +402,7 @@
 
           function applyFilters() {
             const selectedPrice = priceFilter.value;
+            let visibleCount = 0;
             cards.forEach((card) => {
               const price = Number(card.dataset.price);
               const matchesCategory = currentCategory === "all" || card.dataset.category === currentCategory;
@@ -572,8 +410,14 @@
                 || (selectedPrice === "under7" && price < 7000)
                 || (selectedPrice === "7to15" && price >= 7000 && price <= 15000)
                 || (selectedPrice === "above15" && price > 15000);
-              card.classList.toggle("hidden", !(matchesCategory && matchesPrice));
+              const isVisible = matchesCategory && matchesPrice;
+              card.classList.toggle("hidden", !isVisible);
+              if (isVisible) visibleCount += 1;
             });
+            const emptyState = document.getElementById("rooms-filter-empty");
+            if (emptyState && cards.length > 0) {
+              emptyState.classList.toggle("hidden", visibleCount > 0);
+            }
             applySorting();
           }
 
@@ -582,9 +426,14 @@
             const sortedCards = [...cards].sort((a, b) => {
               if (sortBy === "price-asc") return Number(a.dataset.price) - Number(b.dataset.price);
               if (sortBy === "price-desc") return Number(b.dataset.price) - Number(a.dataset.price);
-              return Number(a.dataset.room) - Number(b.dataset.room);
+              return (a.dataset.room || "").localeCompare(b.dataset.room || "", undefined, {
+                numeric: true,
+                sensitivity: "base",
+              });
             });
             sortedCards.forEach((card) => roomsGrid.appendChild(card));
+            const emptyState = document.getElementById("rooms-filter-empty");
+            if (emptyState) roomsGrid.appendChild(emptyState);
           }
 
           categoryButtons.forEach((button) => {
@@ -616,6 +465,6 @@
             applyFilters();
           };
         });
-      </script>      </script>
+      </script>
     </main>
 {% endblock %}
