@@ -168,7 +168,7 @@
                   </td>
                   <td class="px-5 py-3.5 whitespace-nowrap">
                     <div class="font-medium text-gray-900">{{ reservation.check_in_date|date:"M d" }} – {{ reservation.check_out_date|date:"M d" }}</div>
-                    <div class="mt-0.5 inline-flex items-center gap-1 text-xs text-gray-500"><i data-lucide="moon" class="h-3 w-3"></i> {{ reservation.check_out_date|timeuntil:reservation.check_in_date }}</div>
+                    <div class="mt-0.5 inline-flex items-center gap-1 text-xs text-gray-500"><i data-lucide="moon" class="h-3 w-3"></i> <span data-nights></span></div>
                   </td>
 
                   <td class="px-5 py-3.5 whitespace-nowrap">
@@ -201,6 +201,14 @@
                           Check Out
                         </button>
                       </form>
+                    {% elif reservation.booking_status == "PENDING_PAYMENT" %}
+                      <span class="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">
+                        Pending payment
+                      </span>
+                    {% elif reservation.booking_status == "CANCELLED" %}
+                      <span class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700">
+                        Cancelled
+                      </span>
                     {% else %}
                       <span class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-500">
                         Completed
@@ -248,7 +256,7 @@
               {% endwith %}
             {% endfor %}
             <tr id="reservation-empty-row" hidden>
-              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="7">No reservations match these filters.</td>
+              <td class="px-5 py-10 text-center text-sm text-gray-500" colspan="8">No reservations match these filters.</td>
             </tr>
           </tbody>
         </table>
@@ -399,6 +407,14 @@
     });
 
     const reservationRows = Array.from(document.querySelectorAll('.reservation-data-row'));
+    reservationRows.forEach((row) => {
+      const nightsLabel = row.querySelector('[data-nights]');
+      if (!nightsLabel || !row.dataset.checkIn || !row.dataset.checkOut) return;
+      const start = new Date(`${row.dataset.checkIn}T00:00:00`);
+      const end = new Date(`${row.dataset.checkOut}T00:00:00`);
+      const nights = Math.max(1, Math.round((end - start) / 86400000));
+      nightsLabel.textContent = `${nights} night${nights === 1 ? '' : 's'}`;
+    });
     const statusButtons = Array.from(document.querySelectorAll('[data-status-filter]'));
     const reservationSearch = document.getElementById('reservation-search');
     const roomFilter = document.getElementById('reservation-room-filter');
