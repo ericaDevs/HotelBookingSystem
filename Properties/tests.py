@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from Reservations.models import Guests
+from Staff.models import Users
 from .models import RoomImage, Rooms
 
 
@@ -51,6 +52,18 @@ class RoomDetailsTests(TestCase):
         )
 
     def test_public_and_staff_room_lists_link_to_room_details(self):
+        staff_member = Users.objects.create(
+            fullname='Room List Staff',
+            username='room-list-staff',
+            email='room-list-staff@example.com',
+            phone='0712345678',
+            role='Front desk',
+            password='not-used',
+        )
+        session = self.client.session
+        session['staff_user_id'] = staff_member.pk
+        session.save()
+
         for url in (reverse('rooms'), reverse('staff:rooms')):
             with self.subTest(url=url):
                 response = self.client.get(url)
