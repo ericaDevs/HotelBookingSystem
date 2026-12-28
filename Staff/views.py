@@ -1,24 +1,49 @@
 import json
+from functools import wraps
 
 from django.db.models import Avg, Count, Q
 from django.http import HttpResponseNotAllowed, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from Admin.models import Contacts
+from Billing.notification import send_guest_notification
 from HotelSystem.views import get_contact_submissions
 from Properties.models import Rooms
+from Reservations.availability import (
+    ACTIVE_STAY_STATUSES,
+    transition_guest_booking_status,
+)
 from Reservations.models import Guests
 from Staff.models import Users
 
 
+def staff_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        staff_id = request.session.get("staff_user_id")
+        staff_member = (
+            Users.objects.filter(pk=staff_id).first()
+            if isinstance(staff_id, int) and not isinstance(staff_id, bool)
+            else None
+        )
+        if not staff_member:
+            request.session.pop("staff_user_id", None)
+            if request.method == "POST":
+                return JsonResponse(
+                    {"success": False, "message": "Staff sign-in is required."},
+                    status=403,
+                )
+            return redirect("admin_portal:login")
+        request.staff_member = staff_member
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+
+
 def _dashboard_context(request, active_nav):
-    staff_id = request.session.get("staff_user_id")
-    staff_member = (
-        Users.objects.filter(pk=staff_id).first()
-        if isinstance(staff_id, int)
-        else None
-    )
+    staff_member = getattr(request, "staff_member", None)
     staff_name = (
         staff_member.fullname.strip()
         if staff_member and staff_member.fullname.strip()
@@ -45,7 +70,15 @@ def _reservation_rows(today):
     for guest in Guests.objects.select_related("room").order_by(
         "check_in_date", "full_name", "pk"
     ):
-        if guest.check_out_date <= today:
+        if guest.booking_status == Guests.BookingStatus.CANCELLED:
+            status, status_key = "Cancelled", "cancelled"
+        elif guest.booking_status == Guests.BookingStatus.PENDING_PAYMENT:
+            status, status_key = "Pending payment", "pending-payment"
+        elif guest.booking_status == Guests.BookingStatus.CHECKED_OUT:
+            status, status_key = "Checked out", "checked-out"
+        elif guest.booking_status == Guests.BookingStatus.CHECKED_IN:
+            status, status_key = "In house", "in-house"
+        elif guest.check_out_date <= today:
             status, status_key = "Checked out", "checked-out"
         elif guest.check_in_date <= today:
             status, status_key = "In house", "in-house"
@@ -64,6 +97,7 @@ def _room_rows(today):
         check_in_date__lte=today,
         check_out_date__gt=today,
         room__isnull=False,
+        booking_status__in=ACTIVE_STAY_STATUSES,
     ).select_related("room").order_by("check_in_date", "full_name", "pk")
     occupied_by_room = {}
     for guest in occupied_guests:
@@ -100,16 +134,23 @@ def staff_logout(request):
     return redirect("admin_portal:login")
 
 
+@staff_required
 def staff_dashboard(request):
     today = timezone.localdate()
     room_rows = _room_rows(today)
     arrivals = list(
-        Guests.objects.filter(check_in_date=today)
+        Guests.objects.filter(
+            check_in_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        )
         .select_related("room")
         .order_by("full_name", "pk")
     )
     departures = list(
-        Guests.objects.filter(check_out_date=today)
+        Guests.objects.filter(
+            check_out_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        )
         .select_related("room")
         .order_by("full_name", "pk")
     )
@@ -123,6 +164,7 @@ def staff_dashboard(request):
     in_house = Guests.objects.filter(
         check_in_date__lte=today,
         check_out_date__gt=today,
+        booking_status__in=ACTIVE_STAY_STATUSES,
     ).count()
     available_rooms = sum(row["status_key"] == "available" for row in room_rows)
     occupied_rooms = sum(row["status_key"] == "occupied" for row in room_rows)
@@ -138,7 +180,8 @@ def staff_dashboard(request):
         "departures_today": len(departures),
         "in_house": in_house,
         "upcoming_reservations": Guests.objects.filter(
-            check_in_date__gt=today
+            check_in_date__gt=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
         ).count(),
         "schedule_rows": schedule_rows,
         "available_rooms": available_rooms,
@@ -154,26 +197,44 @@ def staff_dashboard(request):
     return render(request, "staff_portal/overview.html", context)
 
 
+@staff_required
 def staff_reservations(request):
     today = timezone.localdate()
     reservation_rows = _reservation_rows(today)
+    in_house_count = sum(row["status_key"] == "in-house" for row in reservation_rows)
+    upcoming_count = sum(row["status_key"] == "upcoming" for row in reservation_rows)
+    checked_out_count = sum(row["status_key"] == "checked-out" for row in reservation_rows)
     context = _dashboard_context(request, "reservations")
     context.update({
         "reservations": reservation_rows,
         "total_reservations": len(reservation_rows),
-        "arrivals_today": Guests.objects.filter(check_in_date=today).count(),
-        "departures_today": Guests.objects.filter(check_out_date=today).count(),
-        "in_house": Guests.objects.filter(
-            check_in_date__lte=today,
-            check_out_date__gt=today,
+        "arrivals_today": Guests.objects.filter(
+            check_in_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
         ).count(),
-        "upcoming": Guests.objects.filter(check_in_date__gt=today).count(),
-        "checked_out": Guests.objects.filter(check_out_date__lte=today).count(),
+        "departures_today": Guests.objects.filter(
+            check_out_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        ).count(),
+        "in_house": in_house_count,
+        "upcoming": upcoming_count,
+        "checked_out": checked_out_count,
         "search_query": request.GET.get("q", "").strip(),
     })
     return render(request, "staff_portal/reservations.html", context)
 
 
+@staff_required
+@require_POST
+def staff_update_guest_status(request, guest_id, action):
+    guest = get_object_or_404(Guests.objects.select_related("room"), pk=guest_id)
+    event_type = transition_guest_booking_status(guest, action)
+    if event_type:
+        send_guest_notification(guest, event_type)
+    return redirect("staff:reservations")
+
+
+@staff_required
 def staff_rooms(request):
     today = timezone.localdate()
     room_rows = _room_rows(today)
@@ -197,27 +258,8 @@ def staff_rooms(request):
     return render(request, "staff_portal/rooms.html", context)
 
 
-
-
-
+@staff_required
 def staff_contacts(request):
-    staff_id = request.session.get("staff_user_id")
-    if not isinstance(staff_id, int) or isinstance(staff_id, bool):
-        if request.method == "POST":
-            return JsonResponse(
-                {"success": False, "message": "Staff sign-in is required."},
-                status=403,
-            )
-        return redirect("admin_portal:login")
-
-    if not Users.objects.filter(pk=staff_id).exists():
-        if request.method == "POST":
-            return JsonResponse(
-                {"success": False, "message": "Staff sign-in is required."},
-                status=403,
-            )
-        return redirect("admin_portal:login")
-
     if request.method == "POST":
         if request.content_type != "application/json":
             return JsonResponse(
@@ -240,6 +282,7 @@ def staff_contacts(request):
         contact_id = payload.get("contact_id")
         if (
             not isinstance(contact_id, (str, int))
+            or isinstance(contact_id, bool)
             or not str(contact_id).isdecimal()
             or len(str(contact_id)) > 19
             or int(contact_id) > 9223372036854775807
