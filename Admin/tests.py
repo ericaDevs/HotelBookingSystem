@@ -423,7 +423,7 @@ class AdminPortalPageTests(TestCase):
         reservation = Guests.objects.get(email='guest@example.com')
         self.assertEqual(reservation.room, room)
         room.refresh_from_db()
-        self.assertEqual(room.status, Rooms.Status.OCCUPIED)
+        self.assertEqual(room.status, Rooms.Status.AVAILABLE)
 
         payload.update({
             'email': 'other@example.com',
@@ -438,10 +438,6 @@ class AdminPortalPageTests(TestCase):
             'check_in_date': (start + timedelta(days=3)).isoformat(),
             'check_out_date': (start + timedelta(days=5)).isoformat(),
         })
-        self.client.post(url, payload)
-        self.assertFalse(Guests.objects.filter(email='next.guest@example.com').exists())
-        room.status = Rooms.Status.AVAILABLE
-        room.save(update_fields=['status'])
         self.client.post(url, payload)
         self.assertTrue(Guests.objects.filter(email='next.guest@example.com').exists())
 
@@ -753,7 +749,7 @@ class ContactSubmissionTests(TestCase):
         self.assertEqual(contact.subject, 'Room reservation')
         self.assertEqual(contact.message, 'I would like to ask about availability.')
 
-    def test_invalid_phone_and_duplicate_email_are_rejected(self):
+    def test_invalid_phone_is_rejected_and_repeat_contact_email_is_allowed(self):
         invalid_phone = dict(self.payload, phone_number='call me')
         response = self.post_contact(invalid_phone)
         self.assertEqual(response.status_code, 400)
@@ -768,6 +764,5 @@ class ContactSubmissionTests(TestCase):
             message='Already sent',
         )
         response = self.post_contact(self.payload)
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('email', response.json()['errors'])
-        self.assertEqual(Contacts.objects.count(), 1)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Contacts.objects.count(), 2)

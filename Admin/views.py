@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.http import HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,17 +16,21 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.urls import reverse
 
-from Billing.models import PaymentTransaction
+from Billing.models import Payments
 from HotelSystem.views import get_contact_submissions
 from Properties.models import RoomImage, Rooms
 from Reservations.models import Guests
-from Reservations.availability import add_current_availability, has_room_conflict
+from Reservations.availability import (
+    ACTIVE_STAY_STATUSES,
+    add_current_availability,
+    has_room_conflict,
+    transition_guest_booking_status,
+)
 from Staff.models import Users
 from Admin.models import Contacts
 
 from django.views.decorators.http import require_POST
 from Billing.notification import send_guest_notification
-from Reservations.models import Guests
 
 
 def admin_required(view_func):
@@ -179,6 +184,7 @@ def overview(request):
     in_house = Guests.objects.filter(
         check_in_date__lte=today,
         check_out_date__gt=today,
+        booking_status__in=ACTIVE_STAY_STATUSES,
     )
     room_rows = add_current_availability(Rooms.objects.order_by('room_number'), today)
     room_count = len(room_rows)
@@ -191,6 +197,7 @@ def overview(request):
             filter=Q(
                 reservations__check_in_date__lte=today,
                 reservations__check_out_date__gt=today,
+                reservations__booking_status__in=ACTIVE_STAY_STATUSES,
             ),
             distinct=True,
         ),
@@ -206,23 +213,29 @@ def overview(request):
         for category in room_categories
     ]
     recent_reservations = Guests.objects.select_related('room').order_by('-pk')[:5]
-    recent_payments = PaymentTransaction.objects.filter(
-        created_at__date=today
-    ).select_related('guest').order_by('-created_at')[:5]
+    recent_payments = Payments.objects.filter(
+        payment_date__date=today
+    ).select_related('guest').order_by('-payment_date')[:5]
     staff_members = Users.objects.exclude(
         role__iexact='admin'
     ).exclude(
         role__iexact='administrator'
     ).order_by('fullname')[:3]
-    today_revenue = PaymentTransaction.objects.filter(
-        created_at__date=today
+    today_revenue = Payments.objects.filter(
+        payment_date__date=today
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
     return render(request, 'admin_portal/overview.html', {
         'today': today,
         'in_house_guests': in_house.count(),
-        'today_arrivals': Guests.objects.filter(check_in_date=today).count(),
-        'today_departures': Guests.objects.filter(check_out_date=today).count(),
+        'today_arrivals': Guests.objects.filter(
+            check_in_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        ).count(),
+        'today_departures': Guests.objects.filter(
+            check_out_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        ).count(),
         'room_count': room_count,
         'occupied_rooms': occupied_rooms,
         'available_rooms': available_rooms,
@@ -287,15 +300,17 @@ def reservation_management(request):
             except ValidationError:
                 messages.error(request, 'Enter a valid guest email address.')
             else:
-                if Guests.objects.filter(email__iexact=email).exclude(pk=reservation.pk).exists():
-                    messages.error(request, 'A reservation already exists for that email address.')
-                else:
-                    room = Rooms.objects.filter(pk=room_id).first() if room_id else None
+                with transaction.atomic():
+                    room = (
+                        Rooms.objects.select_for_update().filter(pk=room_id).first()
+                        if room_id
+                        else None
+                    )
                     if room_id and room is None:
                         messages.error(request, 'Select a valid room.')
                     elif (
                         room
-                        and room.status != Rooms.Status.AVAILABLE
+                        and room.status == Rooms.Status.UNAVAILABLE
                         and room.pk != reservation.room_id
                     ):
                         messages.error(request, 'That room is currently unavailable for booking.')
@@ -317,14 +332,6 @@ def reservation_management(request):
                         reservation.check_out_date = check_out_date
                         reservation.room = room
                         reservation.save()
-                        
-                        # Code to reset room available to unavailable after checking out.
-                        # Date-based room status that resets automatically
-                        
-                        
-                        if room and room.status == Rooms.Status.AVAILABLE:
-                            room.status = Rooms.Status.OCCUPIED
-                            room.save(update_fields=['status'])
                         messages.success(request, 'Reservation saved.')
                         return redirect('admin_portal:reservations')
 
@@ -337,7 +344,13 @@ def reservation_management(request):
     upcoming_count = 0
     checked_out_count = 0
     for reservation in reservations:
-        if reservation.booking_status == Guests.BookingStatus.CHECKED_OUT:
+        if reservation.booking_status == Guests.BookingStatus.CANCELLED:
+            status, status_class = 'Cancelled', 'neutral'
+            filter_status = 'checked-out'
+        elif reservation.booking_status == Guests.BookingStatus.PENDING_PAYMENT:
+            status, status_class = 'Pending payment', 'pending'
+            filter_status = 'upcoming'
+        elif reservation.booking_status == Guests.BookingStatus.CHECKED_OUT:
             status, status_class = 'Checked out', 'neutral'
             filter_status = 'checked-out'
             checked_out_count += 1
@@ -372,7 +385,10 @@ def reservation_management(request):
         ).distinct(),
         'today': today,
         'total_reservations': len(reservation_rows),
-        'arrivals_today': Guests.objects.filter(check_in_date=today).count(),
+        'arrivals_today': Guests.objects.filter(
+            check_in_date=today,
+            booking_status__in=ACTIVE_STAY_STATUSES,
+        ).count(),
         'in_house': in_house_count,
         'upcoming': upcoming_count,
         'checked_out': checked_out_count,
@@ -429,6 +445,8 @@ def room_management(request):
             room_category = request.POST.get('room_category', '').strip()
             room_status = request.POST.get('status', '')
             price_text = request.POST.get('price', '').strip()
+            beds_text = request.POST.get('beds', '').strip() or str(room.beds or '1')
+            adults_text = request.POST.get('adults', '').strip() or str(room.adults or '1')
 
             try:
                 price = Decimal(price_text)
@@ -445,6 +463,8 @@ def room_management(request):
                     )
                 elif not room_category or len(room_category) > 50:
                     messages.error(request, 'Enter a room type of 1–50 characters.')
+                elif len(beds_text) > 20 or len(adults_text) > 10:
+                    messages.error(request, 'Beds or adult capacity exceeds the allowed length.')
                 elif price <= 0:
                     messages.error(request, 'The nightly rate must be greater than zero.')
                 elif room_status not in Rooms.Status.values:
@@ -462,6 +482,8 @@ def room_management(request):
                         room.room_number = room_number
                         room.room_category = room_category
                         room.price = price
+                        room.beds = beds_text
+                        room.adults = adults_text
                         room.status = room_status
                         room.save()
                         for position, uploaded_image in enumerate(
@@ -485,10 +507,10 @@ def room_management(request):
             filter=Q(reservations__payments__category='room'),
         ),
     ).order_by('room_number')
-    total_room_revenue = PaymentTransaction.objects.filter(category='room').aggregate(
+    total_room_revenue = Payments.objects.filter(category='room').aggregate(
         total=Sum('amount')
     )['total'] or Decimal('0.00')
-    unassigned_room_revenue = PaymentTransaction.objects.filter(
+    unassigned_room_revenue = Payments.objects.filter(
         category='room',
         guest__room__isnull=True,
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
@@ -632,11 +654,15 @@ def revenue_management(request):
         messages.error(request, 'Start date must be on or before the end date.')
         start_date = end_date = None
 
-    payments = PaymentTransaction.objects.select_related('guest', 'guest__room').order_by('-created_at')
+    payments = Payments.objects.select_related(
+        'guest',
+        'guest__room',
+        'transaction',
+    ).order_by('-payment_date')
     if start_date:
-        payments = payments.filter(created_at__date__gte=start_date)
+        payments = payments.filter(payment_date__date__gte=start_date)
     if end_date:
-        payments = payments.filter(created_at__date__lte=end_date)
+        payments = payments.filter(payment_date__date__lte=end_date)
 
     totals = payments.aggregate(
         total=Sum('amount'),
@@ -841,22 +867,8 @@ def admin_contacts(request):
 @require_POST
 def update_guest_status(request, guest_id, action):
     guest = get_object_or_404(Guests.objects.select_related("room"), pk=guest_id)
-
-    if action == "check_in" and guest.booking_status == Guests.BookingStatus.CONFIRMED:
-        guest.booking_status = Guests.BookingStatus.CHECKED_IN
-        guest.save(update_fields = ["booking_status"])
-        if guest.room and guest.room.status == Rooms.Status.AVAILABLE:
-            guest.room.status = Rooms.Status.OCCUPIED
-            guest.room.save(update_fields=["status"])
-        send_guest_notification(guest, "CHECKING IN")
-
-    elif action == "check_out" and guest.booking_status == Guests.BookingStatus.CHECKED_IN:
-        guest.booking_status = Guests.BookingStatus.CHECKED_OUT
-        guest.save(update_fields = ["booking_status"])
-        if guest.room and guest.room.status in (Rooms.Status.OCCUPIED, Rooms.Status.UNAVAILABLE):
-            guest.room.status = Rooms.Status.AVAILABLE
-            guest.room.save(update_fields=["status"])
-        send_guest_notification(guest, "CHECKING OUT")
-
+    event_type = transition_guest_booking_status(guest, action)
+    if event_type:
+        send_guest_notification(guest, event_type)
     return redirect("admin_portal:reservations")
 
