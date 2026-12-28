@@ -84,26 +84,31 @@
         <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
           <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
             <tr>
-              <th scope="col" class="px-5 py-3 whitespace-nowrap">Payment</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Reference</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Date and time</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Guest</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Room</th>
               <th scope="col" class="px-5 py-3 whitespace-nowrap">Category</th>
-              <th scope="col" class="px-5 py-3 whitespace-nowrap">Method</th>
+              <th scope="col" class="px-5 py-3 whitespace-nowrap">Status &amp; Receipt</th>
               <th scope="col" class="px-5 py-3 text-right whitespace-nowrap">Amount</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 bg-white">
             {% for payment in payments %}
               <tr class="transition-colors hover:bg-gray-50">
-                <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">#{{ payment.payment_id }}</td>
-                <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">{{ payment.payment_date|date:"d M Y, H:i" }}</td>
+                <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap" title="{{ payment.external_reference }}">#{{ payment.external_reference|slice:":8"|upper }}</td>
+                <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">{{ payment.created_at|date:"d M Y, H:i" }}</td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  <div class="font-semibold text-gray-900">{{ payment.guest.full_name }}</div>
-                  <div class="text-xs text-gray-500">{{ payment.guest.email }}</div>
+                  {% if payment.guest %}
+                    <div class="font-semibold text-gray-900">{{ payment.guest.full_name }}</div>
+                    <div class="text-xs text-gray-500">{{ payment.guest.email }}</div>
+                  {% else %}
+                    <div class="font-medium text-gray-500">Unlinked guest</div>
+                    <div class="text-xs text-gray-400">{{ payment.phone_number }}</div>
+                  {% endif %}
                 </td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  {% if payment.guest.room %}
+                  {% if payment.guest and payment.guest.room %}
                     <span class="font-medium text-gray-900">#{{ payment.guest.room.room_number }}</span>
                     <span class="text-xs text-gray-500"> · {{ payment.guest.room.room_category }}</span>
                   {% else %}
@@ -119,7 +124,18 @@
                     <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ payment.get_category_display }}</span>
                   {% endif %}
                 </td>
-                <td class="px-5 py-3.5 text-gray-700 whitespace-nowrap">{{ payment.payment_method }}</td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  {% if payment.status == 'SUCCESS' %}
+                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ payment.get_status_display }}</span>
+                  {% elif payment.status == 'FAILED' %}
+                    <span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">{{ payment.get_status_display }}</span>
+                  {% else %}
+                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ payment.get_status_display }}</span>
+                  {% endif %}
+                  {% if payment.mpesa_receipt %}
+                    <div class="mt-0.5 text-xs text-gray-500">{{ payment.mpesa_receipt }}</div>
+                  {% endif %}
+                </td>
                 <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">KES {{ payment.amount|floatformat:2 }}</td>
               </tr>
             {% empty %}
