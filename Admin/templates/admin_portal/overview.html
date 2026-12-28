@@ -119,9 +119,13 @@
                   {% endif %}
                 </td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  {% if reservation.check_out_date <= today %}
+                  {% if reservation.booking_status == "CANCELLED" %}
+                    <span class="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">Cancelled</span>
+                  {% elif reservation.booking_status == "PENDING_PAYMENT" %}
+                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Pending payment</span>
+                  {% elif reservation.booking_status == "CHECKED_OUT" or reservation.check_out_date <= today %}
                     <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">Checked out</span>
-                  {% elif reservation.check_in_date <= today %}
+                  {% elif reservation.booking_status == "CHECKED_IN" or reservation.check_in_date <= today %}
                     <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">In house</span>
                   {% else %}
                     <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">Upcoming</span>
