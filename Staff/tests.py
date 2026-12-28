@@ -181,18 +181,42 @@ class StaffPortalPageTests(TestCase):
         self.assertTrue(response.json()["success"])
         self.assertFalse(Contacts.objects.filter(pk=contact.pk).exists())
 
-    def test_contacts_module_requires_staff_session(self):
+    def test_staff_portal_requires_staff_session(self):
         anonymous_client = Client()
 
-        page_response = anonymous_client.get(reverse("staff:contacts"))
+        for route_name in (
+            "staff:dashboard",
+            "staff:reservations",
+            "staff:rooms",
+            "staff:contacts",
+        ):
+            with self.subTest(route=route_name):
+                page_response = anonymous_client.get(reverse(route_name))
+                self.assertRedirects(page_response, reverse("admin_portal:login"))
+
         delete_response = anonymous_client.post(
             reverse("staff:contacts"),
             data=json.dumps({"action": "delete", "contact_id": 1}),
             content_type="application/json",
         )
-
-        self.assertRedirects(page_response, reverse("admin_portal:login"))
         self.assertEqual(delete_response.status_code, 403)
+
+    def test_staff_can_check_in_and_check_out_guest(self):
+        self.client.post(
+            reverse("staff:update_guest_status", args=[self.arrival.pk, "check_in"])
+        )
+        self.arrival.refresh_from_db()
+        self.room.refresh_from_db()
+        self.assertEqual(self.arrival.booking_status, Guests.BookingStatus.CHECKED_IN)
+        self.assertEqual(self.room.status, Rooms.Status.OCCUPIED)
+
+        self.client.post(
+            reverse("staff:update_guest_status", args=[self.arrival.pk, "check_out"])
+        )
+        self.arrival.refresh_from_db()
+        self.room.refresh_from_db()
+        self.assertEqual(self.arrival.booking_status, Guests.BookingStatus.CHECKED_OUT)
+        self.assertEqual(self.room.status, Rooms.Status.AVAILABLE)
 
     def test_global_reservation_search_is_preserved_in_reservation_module(self):
         response = self.client.get(
