@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 import dj_database_url
 import environ
 
@@ -76,9 +77,14 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CSRF_COOKIE_SECURE = True
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
+_is_testing = "test" in sys.argv
+CSRF_COOKIE_SECURE = not DEBUG and not _is_testing
+SECURE_SSL_REDIRECT = (
+    not DEBUG
+    and not _is_testing
+    and os.environ.get("SECURE_SSL_REDIRECT", "True").lower() == "true"
+)
+SESSION_COOKIE_SECURE = not DEBUG and not _is_testing
 
 ROOT_URLCONF = 'HotelSystem.urls'
 
