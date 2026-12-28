@@ -4,10 +4,7 @@
 {% block title %}Intercounty Gardens Hotel | Kitui{% endblock %}
 {% block html_class %}[&::-webkit-scrollbar]:hidden [&_*::-webkit-scrollbar]:hidden{% endblock %}
 {% block body_class %}bg-surface font-body-md text-on-surface antialiased min-h-screen overscroll-none{% endblock %}
-{% block head %}
-<script src="https://cdn.tailwindcss.com"></script>
-<script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "secondary": "#b2273d", "secondary-fixed": "#ffdada", "outline": "#7f737f", "surface": "#f9f9ff", "surface-dim": "#cfdaf2", "on-primary-fixed-variant": "#672f76", "on-error-container": "#93000a", "tertiary-container": "#3c725b", "outline-variant": "#d1c2cf", "surface-container-lowest": "#ffffff", "secondary-fixed-dim": "#ffb3b6", "surface-bright": "#f9f9ff", "primary": "#713980", "tertiary": "#215944", "surface-container": "#e7eeff", "on-tertiary-fixed-variant": "#16503b", "on-surface": "#111c2d", "on-error": "#ffffff", "on-primary-fixed": "#340043", "primary-fixed": "#fcd7ff", "on-primary": "#ffffff", "on-surface-variant": "#4e444e", "on-tertiary-fixed": "#002115", "primary-container": "#8c519a", "on-secondary-fixed-variant": "#900628", "surface-variant": "#d8e3fb", "surface-container-high": "#dee8ff", "on-primary-container": "#fedeff", "inverse-on-surface": "#ecf1ff", "surface-container-highest": "#d8e3fb", "on-secondary-container": "#640018", "error": "#ba1a1a", "surface-tint": "#814790", "on-tertiary-container": "#baf4d8", "error-container": "#ffdad6", "tertiary-fixed-dim": "#9ad3b7", "tertiary-fixed": "#b5efd3", "primary-fixed-dim": "#f2afff", "background": "#f9f9ff", "inverse-primary": "#f2afff", "secondary-container": "#fe5f70", "on-secondary": "#ffffff", "surface-container-low": "#f0f3ff", "on-background": "#111c2d", "inverse-surface": "#263143", "on-tertiary": "#ffffff", "on-secondary-fixed": "#40000c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xs": "0.25rem", "gutter": "1.5rem", "margin": "3rem", "gutter-mobile": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-lg": "1.5rem", "margin-mobile": "1.25rem", "space-xl": "2.5rem" }, "fontFamily": { "headline-xl-mobile": ["Figtree"], "headline-xl": ["Figtree"], "headline-md": ["Figtree"], "headline-sm": ["Figtree"], "label-md": ["Figtree"], "headline-lg": ["Figtree"], "body-md": ["Figtree"], "label-lg": ["Figtree"], "display-lg-mobile": ["Figtree"], "body-lg": ["Figtree"], "body-sm": ["Figtree"], "label-sm": ["Figtree"], "display-lg": ["Figtree"] }, "fontSize": { "headline-xl-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "600" }], "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "label-lg": ["16px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "500" }], "display-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "700" }] } } } };</script>
-{% endblock %}
+{% block head %}{% endblock %}
 
 {% block main %}
     <main class="w-full pt-20 bg-surface [&>*:first-child]:!mt-0 [&>*:last-child]:!mb-0">
@@ -79,7 +76,7 @@
   {% if rooms %}
   <option value="" selected disabled>Select a room suite</option>
   {% for room in rooms %}
-  <option value="{{ room.pk }}" {% if room.current_status_key != 'available' %}disabled{% endif %}>{{ room.room_category }} - Room {{ room.room_number }} ({{ room.current_status }})</option>
+  <option value="{{ room.pk }}" data-adults="{{ room.adults }}" {% if room.current_status_key != 'available' %}disabled{% endif %}>{{ room.room_category }} - Room {{ room.room_number }} ({{ room.current_status }})</option>
   {% endfor %}
   {% else %}
   <option value="" disabled>No rooms available</option>
@@ -209,11 +206,13 @@
   {% for room in rooms|slice:":3" %}
     <article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 flex flex-col">
       <div class="block h-52 bg-surface-container overflow-hidden" aria-label="View {{ room.room_category }} details">
-        {% with cover=room.images.first %}
-          {% if cover %}
-            <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}">
+        {% with images=room.images.all %}
+          {% if images %}
+            {% with cover=images.0 %}
+              <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{{ cover.image.url }}" alt="{{ cover.caption|default:room.room_category }}" loading="lazy">
+            {% endwith %}
           {% else %}
-            <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room">
+            <img class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" src="{% static 'images/roomA.jpg' %}" alt="{{ room.room_category }} room" loading="lazy">
           {% endif %}
         {% endwith %}
       </div>
@@ -650,22 +649,58 @@
             </section>
 </div>
 <script>
+  const homeCheckIn = document.getElementById('checkin');
+  const homeCheckOut = document.getElementById('checkout');
+  if (homeCheckIn && homeCheckOut) {
+    homeCheckIn.addEventListener('change', () => {
+      if (homeCheckIn.value) {
+        const nextDay = new Date(homeCheckIn.value + 'T00:00:00');
+        nextDay.setDate(nextDay.getDate() + 1);
+        const minOut = nextDay.toISOString().split('T')[0];
+        homeCheckOut.min = minOut;
+        if (!homeCheckOut.value || homeCheckOut.value <= homeCheckIn.value) {
+          homeCheckOut.value = minOut;
+        }
+      }
+    });
+  }
+
   function checkBooking() {
     const roomSelect = document.getElementById('room-type');
     const selectedOption = roomSelect.options[roomSelect.selectedIndex];
     const checkInDate = document.getElementById('checkin').value;
     const checkOutDate = document.getElementById('checkout').value;
+    const guestsSelect = document.getElementById('guests');
     const alertBox = document.getElementById('booking-alert');
 
+    const showAlert = (message) => {
+      alertBox.classList.remove('hidden', 'bg-tertiary-container', 'text-on-tertiary-container');
+      alertBox.classList.add('bg-error-container', 'text-on-error-container');
+      alertBox.textContent = message;
+    };
+
+    const hasAvailableOption = Array.from(roomSelect.options).some(
+      (option) => option.value && !option.disabled
+    );
+    if (!hasAvailableOption) {
+      showAlert('No rooms are currently available.');
+      return;
+    }
+
     if (!roomSelect.value || !selectedOption || selectedOption.disabled) {
-      alertBox.classList.remove('hidden');
-      alertBox.textContent = 'No rooms are currently available.';
+      showAlert('Please select an available room suite.');
       return;
     }
 
     if (!checkInDate || !checkOutDate || checkOutDate <= checkInDate) {
-      alertBox.classList.remove('hidden');
-      alertBox.textContent = 'Choose a check-in date and a later check-out date.';
+      showAlert('Choose a check-in date and a later check-out date.');
+      return;
+    }
+
+    const requestedGuests = Number.parseInt(guestsSelect?.value || '', 10);
+    const maxAdults = Number.parseInt(selectedOption.dataset.adults || '', 10);
+    if (requestedGuests && maxAdults && requestedGuests > maxAdults) {
+      showAlert(`This suite accommodates up to ${maxAdults} adult${maxAdults === 1 ? '' : 's'}. Please select a larger room.`);
       return;
     }
 
@@ -674,6 +709,9 @@
       check_in_date: checkInDate,
       check_out_date: checkOutDate,
     });
+    if (requestedGuests) {
+      query.set('guests', String(requestedGuests));
+    }
     window.location.href = "{% url 'bookings' %}?" + query.toString();
   }
 </script>
